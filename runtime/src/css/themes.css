@@ -1,0 +1,391 @@
+.theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+.theme-card {
+  border: 1px solid var(--line-soft);
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  border-radius: 14px;
+  overflow: hidden;
+  cursor: pointer;
+  padding: 0;
+  text-align: left;
+  color: var(--text);
+  transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  font: inherit;
+  width: 100%;
+}
+.theme-card:hover { transform: translateY(-2px); border-color: var(--primary); box-shadow: var(--shadow-glow); }
+.theme-card[data-active="true"] { border-color: var(--primary); box-shadow: var(--shadow-glow); }
+.theme-preview { height: 64px; position: relative; overflow: hidden; }
+.theme-preview-main { position: absolute; inset: 0; }
+.theme-preview-bar { position: absolute; left: 10px; right: 10px; bottom: 10px; height: 14px; border-radius: 999px; }
+.theme-preview-dot { position: absolute; right: 10px; top: 10px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.85); }
+.theme-body { padding: 9px 11px 11px 11px; }
+.theme-name { font-weight: 900; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.theme-check { display: none; font-size: 12px; }
+.theme-card[data-active="true"] .theme-check { display: inline; }
+.theme-desc { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+@media (max-width: 520px) {
+  .theme-grid { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
+}
+/* Bundled single-color assets follow the theme hue. Draco = 0deg default. */
+/* User uploads (data:/https:) are never matched, so game art stays original. */
+.fab img,
+.menu-head img,
+.profile-btn img[src*="src/asset/profile.png"],
+.prof-avatar img[src*="src/asset/profile.png"],
+.prof-edit-hero img[src*="src/asset/profile.png"],
+.pub-cava[src*="src/asset/profile.png"],
+.pub-cava.is-default,
+.notif-ava[src*="src/asset/profile.png"],
+.notif-ava.is-default,
+.fb-avatar[src*="src/asset/profile.png"],
+.im-ava[src*="src/asset/profile.png"],
+.im-ava.is-default,
+.explore-card-icon[src*="src/asset/"],
+.game-thumb img[src*="src/asset/"],
+.asset-tile img[src*="src/asset/"],
+.age18-icon {
+  filter: hue-rotate(var(--asset-hue, 0deg));
+}
+/* Xenon theme: bundled green icons (incl. title.png) render white. Silver xenon wordmark excluded. */
+body[data-theme="xenon"] .brand > img,
+body[data-theme="xenon"] .menu-head > img,
+body[data-theme="xenon"] .welcome-logos .welcome-logo {
+  filter: grayscale(1) brightness(2.2) drop-shadow(0 0 14px color-mix(in srgb, var(--primary) 35%, transparent));
+}
+body[data-theme="xenon"] .menu-item img {
+  filter: grayscale(1) brightness(2.2) drop-shadow(0 0 8px color-mix(in srgb, var(--primary) 30%, transparent));
+}
+body[data-theme="xenon"] .feedback-banner-icon {
+  filter: grayscale(1) brightness(2.2) drop-shadow(0 0 12px color-mix(in srgb, var(--primary) 40%, transparent));
+}
+body[data-theme="xenon"] .desktop-nav-btn img,
+body[data-theme="xenon"] .fab img,
+body[data-theme="xenon"] .profile-btn img[src*="src/asset/profile.png"],
+body[data-theme="xenon"] .prof-avatar img[src*="src/asset/profile.png"],
+body[data-theme="xenon"] .prof-edit-hero img[src*="src/asset/profile.png"],
+body[data-theme="xenon"] .pub-cava[src*="src/asset/profile.png"],
+body[data-theme="xenon"] .pub-cava.is-default,
+body[data-theme="xenon"] .notif-ava[src*="src/asset/profile.png"],
+body[data-theme="xenon"] .notif-ava.is-default,
+body[data-theme="xenon"] .fb-avatar[src*="src/asset/profile.png"],
+body[data-theme="xenon"] .im-ava[src*="src/asset/profile.png"],
+body[data-theme="xenon"] .im-ava.is-default,
+body[data-theme="xenon"] .explore-card-icon[src*="src/asset/"],
+body[data-theme="xenon"] .game-thumb img[src*="src/asset/"],
+body[data-theme="xenon"] .asset-tile img[src*="src/asset/"],
+body[data-theme="xenon"] .feedback-banner-bg img,
+body[data-theme="xenon"] .feedback-card-bg img,
+body[data-theme="xenon"] .age18-icon {
+  filter: grayscale(1) brightness(2.2);
+}
+.crop-handle { background: var(--primary); }
+
+/* ---- Special Holiday Theme: Xmas (opt-in, never primary) ---- */
+.xmas-snow-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 9998;
+  contain: strict;
+}
+.xmas-flake {
+  position: absolute;
+  top: -12px;
+  border-radius: 50%;
+  background: #ffffff;
+  will-change: transform;
+  animation-name: xmasSnowFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes xmasSnowFall {
+  0%   { transform: translate3d(0, -10px, 0); }
+  50%  { transform: translate3d(var(--sf-drift, 18px), 52vh, 0); }
+  100% { transform: translate3d(0, 105vh, 0); }
+}
+
+/* Global Xmas Background Scene: blurred Christmas tree + red tint + Santa mascot standing in front */
+.xmas-bg-scene {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background-color: #6c0b14;
+}
+.xmas-bg-tree {
+  position: absolute;
+  inset: 0;
+  background: url("../asset/xmas_bg.jpg") center center / cover no-repeat;
+  opacity: 0.78;
+}
+.xmas-bg-tint {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(145, 16, 26, 0.24) 0%, rgba(92, 8, 16, 0.62) 78%),
+    linear-gradient(180deg, rgba(118, 12, 22, 0.42) 0%, rgba(78, 6, 13, 0.58) 100%);
+}
+
+/* Hide Christmas tree + mascot scene + snow inside Studio (devmode) and Player */
+body[data-page="devmode"] .xmas-bg-scene,
+body[data-page="player"] .xmas-bg-scene,
+body[data-page="devmode"] .xmas-snow-layer,
+body[data-page="player"] .xmas-snow-layer {
+  display: none !important;
+}
+
+/* Make body transparent on Xmas so #xmasBgScene (z-index: 0) is cleanly visible behind all UI */
+body[data-theme="xmas"] {
+  background: transparent !important;
+}
+body[data-theme="xmas"] #pageRoot,
+body[data-theme="xmas"] .page-wrap {
+  position: relative;
+  z-index: 1;
+}
+
+/* Hide Xenon wordmark image everywhere on Xmas theme */
+body[data-theme="xmas"] .xenon-wrap,
+body[data-theme="xmas"] .xenon-shine,
+#xenonSplash[data-splash-theme="xmas"] .xs-xenon-wrap {
+  display: none !important;
+}
+
+/* White icon hue on Xmas theme */
+body[data-theme="xmas"] .brand > img,
+body[data-theme="xmas"] .menu-head > img,
+body[data-theme="xmas"] .welcome-logos .welcome-logo {
+  filter: grayscale(1) brightness(2.5) drop-shadow(0 0 12px rgba(255, 248, 236, 0.42));
+}
+body[data-theme="xmas"] .menu-item img {
+  filter: grayscale(1) brightness(2.5) drop-shadow(0 0 6px rgba(255, 248, 236, 0.3));
+}
+body[data-theme="xmas"] .feedback-banner-icon {
+  filter: grayscale(1) brightness(2.5) drop-shadow(0 0 10px rgba(255, 248, 236, 0.4));
+}
+body[data-theme="xmas"] .desktop-nav-btn img,
+body[data-theme="xmas"] .fab img,
+body[data-theme="xmas"] .profile-btn img[src*="src/asset/profile.png"],
+body[data-theme="xmas"] .prof-avatar img[src*="src/asset/profile.png"],
+body[data-theme="xmas"] .prof-edit-hero img[src*="src/asset/profile.png"],
+body[data-theme="xmas"] .pub-cava[src*="src/asset/profile.png"],
+body[data-theme="xmas"] .pub-cava.is-default,
+body[data-theme="xmas"] .notif-ava[src*="src/asset/profile.png"],
+body[data-theme="xmas"] .notif-ava.is-default,
+body[data-theme="xmas"] .fb-avatar[src*="src/asset/profile.png"],
+body[data-theme="xmas"] .im-ava[src*="src/asset/profile.png"],
+body[data-theme="xmas"] .im-ava.is-default,
+body[data-theme="xmas"] .explore-card-icon[src*="src/asset/"],
+body[data-theme="xmas"] .game-thumb img[src*="src/asset/"],
+body[data-theme="xmas"] .asset-tile img[src*="src/asset/"],
+body[data-theme="xmas"] .feedback-banner-bg img,
+body[data-theme="xmas"] .feedback-card-bg img,
+body[data-theme="xmas"] .age18-icon {
+  filter: grayscale(1) brightness(2.5);
+}
+
+/* Festive Green Primary Buttons */
+body[data-theme="xmas"] .btn-primary {
+  background: linear-gradient(180deg, #27b95f 0%, #168642 100%) !important;
+  border-color: #4be384 !important;
+  color: #ffffff !important;
+  box-shadow: 0 3px 14px rgba(14, 92, 44, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+body[data-theme="xmas"] .btn-primary:hover {
+  filter: brightness(1.1);
+  box-shadow: 0 0 0 1px rgba(75, 227, 132, 0.48), 0 8px 22px rgba(15, 107, 51, 0.45);
+}
+
+/* Gingerbread / Cookie Brown Secondary Buttons */
+body[data-theme="xmas"] .btn:not(.btn-primary):not(.btn-danger) {
+  background: linear-gradient(180deg, #9a6534 0%, #6e421e 100%) !important;
+  border-color: #c78d4e !important;
+  color: #fff8ef !important;
+  box-shadow: 0 2px 10px rgba(48, 22, 8, 0.42), inset 0 1px 0 rgba(255, 232, 200, 0.22);
+}
+body[data-theme="xmas"] .btn:not(.btn-primary):not(.btn-danger):hover {
+  border-color: #e3ae71 !important;
+  box-shadow: 0 0 0 1px rgba(227, 174, 113, 0.45), 0 6px 18px rgba(74, 42, 16, 0.45);
+}
+
+/* Convert ALL remaining black/dark headers, buttons, menus, inputs, popups, and cards to Festive Red */
+body[data-theme="xmas"] .app-header {
+  background: linear-gradient(180deg, rgba(124, 14, 24, 0.9), rgba(88, 9, 17, 0.88)) !important;
+  border-bottom: 1px solid rgba(212, 160, 84, 0.45) !important;
+}
+/* Explore / Community / profile tab strip: same festive red as the header */
+body[data-theme="xmas"] .explore-strip {
+  background: linear-gradient(180deg, rgba(124, 14, 24, 0.94), rgba(88, 9, 17, 0.92)) !important;
+  border-bottom: 1px solid rgba(212, 160, 84, 0.45) !important;
+}
+body[data-theme="xmas"] .hamburger-btn,
+body[data-theme="xmas"] .icon-btn,
+body[data-theme="xmas"] .profile-btn,
+body[data-theme="xmas"] .desktop-nav-btn,
+body[data-theme="xmas"] .fab,
+body[data-theme="xmas"] .like-mini,
+body[data-theme="xmas"] .flt-opt,
+body[data-theme="xmas"] .flt-chip,
+body[data-theme="xmas"] .tab-btn,
+body[data-theme="xmas"] .set-pill {
+  background: linear-gradient(180deg, #8e1520, #650c14) !important;
+  border-color: rgba(212, 160, 84, 0.46) !important;
+  color: #fff9f2 !important;
+}
+body[data-theme="xmas"] .desktop-nav-btn[data-active="true"],
+body[data-theme="xmas"] .menu-item[data-active="true"],
+body[data-theme="xmas"] .tab-btn[data-active="true"],
+body[data-theme="xmas"] .tab-btn.is-active {
+  background: linear-gradient(180deg, #27b95f, #168642) !important;
+  border-color: #4be384 !important;
+  color: #ffffff !important;
+}
+body[data-theme="xmas"] .menu-drawer {
+  background: linear-gradient(180deg, rgba(114, 14, 23, 0.96), rgba(74, 7, 14, 0.98)) !important;
+  border-right: 1px solid rgba(212, 160, 84, 0.45) !important;
+}
+body[data-theme="xmas"] .menu-item {
+  background: rgba(132, 18, 28, 0.48) !important;
+  border-color: rgba(212, 160, 84, 0.28) !important;
+}
+body[data-theme="xmas"] .welcome-box,
+body[data-theme="xmas"] .feat-card,
+body[data-theme="xmas"] .game-card-grid,
+body[data-theme="xmas"] .game-detail-card,
+body[data-theme="xmas"] .set-card,
+body[data-theme="xmas"] .set-hero,
+body[data-theme="xmas"] .dropdown,
+body[data-theme="xmas"] .asset-item,
+body[data-theme="xmas"] .ai-conn-bar,
+body[data-theme="xmas"] .changelog-standalone,
+body[data-theme="xmas"] .prof-edit-hero,
+body[data-theme="xmas"] .auth-hero,
+body[data-theme="xmas"] .auth-sent,
+body[data-theme="xmas"] .sp-section,
+body[data-theme="xmas"] .sp-ref-box,
+body[data-theme="xmas"] .sp-expr-chip,
+body[data-theme="xmas"] .editor-tabs,
+body[data-theme="xmas"] .scene-row {
+  background: linear-gradient(180deg, rgba(116, 16, 26, 0.78), rgba(76, 8, 15, 0.84)) !important;
+  border-color: rgba(212, 160, 84, 0.42) !important;
+}
+body[data-theme="xmas"] .popup,
+body[data-theme="xmas"] .avsrc-box,
+body[data-theme="xmas"] .toast,
+body[data-theme="xmas"] .update-banner,
+body[data-theme="xmas"] .pub-cform {
+  background: linear-gradient(180deg, #7e111c, #520911) !important;
+  border-color: rgba(212, 160, 84, 0.55) !important;
+  color: #fff9f2 !important;
+}
+body[data-theme="xmas"] .input,
+body[data-theme="xmas"] .textarea,
+body[data-theme="xmas"] .select,
+body[data-theme="xmas"] select,
+body[data-theme="xmas"] input[type="text"],
+body[data-theme="xmas"] input[type="search"],
+body[data-theme="xmas"] input[type="number"],
+body[data-theme="xmas"] input[type="password"],
+body[data-theme="xmas"] textarea {
+  background: rgba(66, 7, 13, 0.86) !important;
+  border-color: rgba(212, 160, 84, 0.45) !important;
+  color: #fff9f2 !important;
+}
+body[data-theme="xmas"] .game-thumb,
+body[data-theme="xmas"] .tile-media,
+body[data-theme="xmas"] .explore-card-bg,
+body[data-theme="xmas"] .prof-avatar,
+body[data-theme="xmas"] .notif-ava,
+body[data-theme="xmas"] .pub-cava,
+body[data-theme="xmas"] .upload-block-bar {
+  background: #4e0810 !important;
+}
+body[data-theme="xmas"] .dropdown-head {
+  background: linear-gradient(180deg, rgba(154, 101, 52, 0.28), transparent) !important;
+}
+body[data-theme="xmas"] .welcome-line svg {
+  fill: #f7d27a;
+}
+body[data-theme="xmas"] .notif-dot {
+  border-color: #6e0c14 !important;
+}
+
+/* Bottom-Center Peeking Mascot (visible across ALL themes on Dashboard; tap switches to Xmas!) */
+.xmas-peek-widget {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 25;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transform: translate3d(-50%, 16px, 0);
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.xmas-peek-widget:hover,
+.xmas-peek-widget.is-popped {
+  transform: translate3d(-50%, 0, 0);
+}
+.xmas-peek-stage {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+.xmas-peek-img {
+  width: 104px;
+  height: auto;
+  display: block;
+  transform-origin: center bottom;
+  will-change: transform;
+  filter: drop-shadow(0 -3px 10px rgba(0, 0, 0, 0.55));
+  animation: xmasPeekFlip 6.4s ease-in-out infinite;
+}
+@keyframes xmasPeekFlip {
+  0%, 38%  { transform: translate3d(0, 0, 0) scaleX(1); }
+  44%      { transform: translate3d(0, -5px, 0) scaleX(0.15); }
+  50%, 88% { transform: translate3d(0, 0, 0) scaleX(-1); }
+  94%      { transform: translate3d(0, -5px, 0) scaleX(-0.15); }
+  100%     { transform: translate3d(0, 0, 0) scaleX(1); }
+}
+.xmas-peek-bubble {
+  margin-bottom: -4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #9a6534, #6e421e);
+  border: 1px solid #e3ae71;
+  color: #fff9f2;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transform: translate3d(0, 6px, 0) scale(0.92);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  pointer-events: none;
+}
+.xmas-peek-widget:hover .xmas-peek-bubble,
+.xmas-peek-widget.is-popped .xmas-peek-bubble {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* Mobile-friendly sizing */
+@media (max-width: 640px) {
+  .xmas-peek-img {
+    width: 78px;
+  }
+  .xmas-peek-widget {
+    transform: translate3d(-50%, 12px, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xmas-flake,
+  .xmas-peek-img {
+    animation: none !important;
+  }
+}

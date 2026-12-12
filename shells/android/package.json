@@ -1,0 +1,15 @@
+{
+  "name": "draco-android-shell",
+  "private": true,
+  "type": "module",
+  "description": "Capacitor wrapper that turns a prepared DracoEngine bundle into an Android APK",
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/app": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0",
+    "sharp": "^0.33.5"
+  }
+}

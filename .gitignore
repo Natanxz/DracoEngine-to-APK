@@ -1,0 +1,15 @@
+node_modules/
+build/
+dist/
+out/
+
+# generated per build by the shells' configure scripts
+shells/android/www/
+shells/android/android/
+shells/android/capacitor.config.json
+shells/android/package-lock.json
+shells/electron/www/
+shells/electron/build/
+shells/electron/package-lock.json
+
+.DS_Store

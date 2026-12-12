@@ -1,0 +1,221 @@
+name: Build game (APK / EXE)
+
+# Turns an exported DracoEngine game (.zip from "Download .zip" in the editor)
+# into an Android APK and/or a Windows EXE. Every image / audio link in the game
+# is downloaded and packed inside, so the finished app works offline.
+#
+# Start it from the converter web page (docs/index.html), or by hand:
+#   1. add the .zip under games/ (letters, digits, . _ - only in the name)
+#   2. Actions > Build game (APK / EXE) > Run workflow
+
+on:
+  workflow_dispatch:
+    inputs:
+      zip_path:
+        description: "Game .zip inside this repo, e.g. games/MyGame.zip"
+        required: true
+        type: string
+      platforms:
+        description: "What to build"
+        type: choice
+        options: [both, android, windows]
+        default: both
+      orientation:
+        description: "Android screen orientation"
+        type: choice
+        options: [landscape, portrait, auto]
+        default: landscape
+      allow_missing:
+        description: "Build even if some assets cannot be downloaded"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ inputs.zip_path }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Import assets
+    runs-on: ubuntu-latest
+    outputs:
+      slug: ${{ steps.prep.outputs.slug }}
+      title: ${{ steps.prep.outputs.title }}
+      version: ${{ steps.prep.outputs.version }}
+      failed: ${{ steps.prep.outputs.failed }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check the zip path
+        env:
+          ZIP_PATH: ${{ inputs.zip_path }}
+        run: |
+          if [[ ! "$ZIP_PATH" =~ ^games/[A-Za-z0-9._-]+\.zip$ ]] || [[ "$ZIP_PATH" == *..* ]]; then
+            echo "::error::zip_path must look like games/MyGame.zip (letters, digits, dot, underscore, dash)."
+            exit 1
+          fi
+          if [ ! -f "$ZIP_PATH" ]; then
+            echo "::error::$ZIP_PATH does not exist in this repository."
+            exit 1
+          fi
+
+      - name: Download every asset into the app
+        id: prep
+        env:
+          ZIP_PATH: ${{ inputs.zip_path }}
+          ALLOW_MISSING: ${{ inputs.allow_missing }}
+        run: |
+          EXTRA=""
+          if [ "$ALLOW_MISSING" = "true" ]; then EXTRA="--allow-missing"; fi
+          node tools/prepare-game.mjs "$ZIP_PATH" --out build/www $EXTRA
+
+      - name: Summary
+        if: always()
+        run: node tools/summarize-report.mjs build/www/build-report.json >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: www
+          path: build/www
+          retention-days: 3
+
+  android:
+    name: Android (APK)
+    needs: prepare
+    if: inputs.platforms == 'both' || inputs.platforms == 'android'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: www
+          path: shells/android/www
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Capacitor
+        working-directory: shells/android
+        run: npm install --no-audit --no-fund
+
+      - name: Create the Android project
+        working-directory: shells/android
+        run: |
+          node configure.mjs
+          npx cap add android
+          node patch-android.mjs --orientation "$ORIENTATION" --version-code "$RUN_NUMBER"
+          npx cap sync android
+        env:
+          ORIENTATION: ${{ inputs.orientation }}
+          RUN_NUMBER: ${{ github.run_number }}
+
+      - name: Build release APK
+        working-directory: shells/android/android
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Sign APK
+        working-directory: shells/android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          SLUG: ${{ needs.prepare.outputs.slug }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          bash sign-apk.sh "$GITHUB_WORKSPACE/out/${SLUG}-${VERSION}-android.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: out-android
+          path: out/*.apk
+          if-no-files-found: error
+
+  windows:
+    name: Windows (EXE)
+    needs: prepare
+    if: inputs.platforms == 'both' || inputs.platforms == 'windows'
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: www
+          path: build/www
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Prepare the Electron app
+        run: node shells/electron/configure.mjs build/www
+
+      - name: Install Electron
+        working-directory: shells/electron
+        run: npm install --no-audit --no-fund
+
+      - name: Build portable EXE
+        working-directory: shells/electron
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npm run dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: out-windows
+          path: shells/electron/dist/*.exe
+          if-no-files-found: error
+
+  release:
+    name: Publish release
+    needs: [prepare, android, windows]
+    if: >-
+      always() && needs.prepare.result == 'success' &&
+      (needs.android.result == 'success' || needs.android.result == 'skipped') &&
+      (needs.windows.result == 'success' || needs.windows.result == 'skipped')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: out-*
+          merge-multiple: true
+          path: dist
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: build-${{ github.run_number }}
+          TITLE: ${{ needs.prepare.outputs.title }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          FAILED: ${{ needs.prepare.outputs.failed }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          ls -lh dist
+          NOTES="Built from the exported game zip. Every image and sound is packed inside, so it runs offline."
+          if [ "${FAILED:-0}" != "0" ]; then NOTES="$NOTES"$'\n\n'"Warning: ${FAILED} asset link(s) could not be downloaded and are missing. Details: $RUN_URL"; fi
+          gh release delete "$TAG" --repo "$REPO" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" dist/* --repo "$REPO" --target "$GITHUB_SHA" --title "$TITLE $VERSION (build ${TAG#build-})" --notes "$NOTES"

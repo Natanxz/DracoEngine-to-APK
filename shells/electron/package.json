@@ -1,0 +1,29 @@
+{
+  "name": "draco-game",
+  "productName": "DracoEngine Game",
+  "version": "0.0.1",
+  "description": "Packaged DracoEngine visual novel",
+  "author": "DracoEngine",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "dist": "electron-builder --win portable --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.dracoengine.game",
+    "productName": "DracoEngine Game",
+    "files": ["main.js", "preload.js", "www/**/*"],
+    "directories": { "output": "dist", "buildResources": "build" },
+    "compression": "normal",
+    "win": {
+      "target": [{ "target": "portable", "arch": ["x64"] }],
+      "icon": "build/icon.png",
+      "artifactName": "${name}-${version}-windows-x64.${ext}"
+    }
+  }
+}

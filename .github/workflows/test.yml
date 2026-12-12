@@ -1,0 +1,28 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Importer self-test
+        run: node tools/selftest.mjs
+      - name: Offline player smoke test (headless Chrome)
+        run: node tools/smoke-test.mjs
+      - name: Converter page test (headless Chrome, fake GitHub API)
+        run: node tools/page-test.mjs
+      - name: Syntax check the shell scripts
+        run: |
+          for f in shells/electron/main.js shells/electron/preload.js shells/electron/configure.mjs shells/android/*.mjs tools/*.mjs; do node --check "$f"; done
+          bash -n shells/android/sign-apk.sh

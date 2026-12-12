@@ -1,0 +1,11 @@
+{
+  "name": "dracoengine-to-apk",
+  "private": true,
+  "type": "module",
+  "description": "Turns an exported DracoEngine game (.zip) into an Android APK and a Windows EXE, with every asset packed inside.",
+  "scripts": {
+    "test": "node tools/selftest.mjs && node tools/smoke-test.mjs && node tools/page-test.mjs",
+    "prepare-game": "node tools/prepare-game.mjs"
+  },
+  "engines": { "node": ">=22" }
+}

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<title>__GAME_TITLE__</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="src/css/base.css">
+<link rel="stylesheet" href="src/css/popup.css">
+<link rel="stylesheet" href="src/css/editor.css">
+<link rel="stylesheet" href="src/css/devmode.css">
+<link rel="stylesheet" href="src/css/player.css">
+<style>
+  html, body { height: 100%; overflow: hidden; background: #000; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+  #overlayRoot { position: fixed; inset: 0; background: #000; }
+  #overlayRoot[hidden] { display: none; }
+  #bootSplash {
+    position: fixed; inset: 0; z-index: 9999; background: #000; color: #f2f2f2;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+    font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    transition: opacity .35s ease, visibility .35s ease;
+  }
+  #bootSplash.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
+  #bootSplash img { width: 96px; height: 96px; object-fit: cover; border-radius: 22px; }
+  #bootSplash .bs-title { font-size: 18px; font-weight: 800; letter-spacing: .02em; text-align: center; padding: 0 24px; }
+  #bootSplash .bs-bar { width: min(240px, 66vw); height: 4px; border-radius: 999px; background: rgba(255,255,255,.14); overflow: hidden; }
+  #bootSplash .bs-fill { height: 100%; width: 30%; border-radius: 999px; background: #f2f2f2; animation: bsPulse 1.3s ease-in-out infinite; }
+  #bootSplash .bs-err { max-width: 80vw; text-align: center; font-size: 13px; color: #ff8a8a; white-space: pre-wrap; }
+  @keyframes bsPulse { 0% { width: 18%; } 60% { width: 78%; } 100% { width: 92%; } }
+</style>
+</head>
+<body>
+<div id="bootSplash">
+  <img id="bsIcon" src="icon.png" alt="" onerror="this.style.display='none'">
+  <div class="bs-title" id="bsTitle">__GAME_TITLE__</div>
+  <div class="bs-bar"><div class="bs-fill" id="bsFill"></div></div>
+  <div class="bs-err" id="bsErr" hidden></div>
+</div>
+<div id="overlayRoot" hidden></div>
+<div class="popup-overlay" id="popupOverlay" data-open="false"><div class="popup" id="popupBox"></div></div>
+<div class="toast-wrap" id="toastWrap"></div>
+<script type="module" src="boot.js"></script>
+</body>
+</html>

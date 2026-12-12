@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>DracoEngine ke APK dan EXE</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23e5487f'/%3E%3Cpath d='M9 8h8a8 8 0 0 1 0 16H9z' fill='%23fbf7ff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #16122b;
+    --dusk: #25254f;
+    --plum: #4b3a7a;
+    --paper: #fbf7ff;
+    --ink: #1c1530;
+    --ink-soft: #5b5272;
+    --ume: #e5487f;
+    --ume-deep: #c42f66;
+    --mint: #58d6b0;
+    --lantern: #ffc15a;
+    --text: #efeaff;
+    --text-soft: #b9b0d6;
+    --line: rgba(239, 234, 255, .16);
+    --font: "Zen Maru Gothic", ui-rounded, "Hiragino Maru Gothic ProN", "Segoe UI", system-ui, sans-serif;
+    --gutter: clamp(16px, 4vw, 40px);
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--night); }
+  body {
+    margin: 0; min-height: 100vh; color: var(--text); font: 400 17px/1.65 var(--font);
+    background: var(--night); -webkit-text-size-adjust: 100%;
+  }
+  a { color: inherit; }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--lantern); outline-offset: 3px; border-radius: 6px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .wrap { width: min(920px, 100%); margin: 0 auto; padding: 0 var(--gutter); }
+  header.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 0 8px; }
+  .mark { display: flex; align-items: center; gap: 10px; font-weight: 900; letter-spacing: .01em; text-decoration: none; }
+  .mark i { width: 28px; height: 28px; border-radius: 8px; background: var(--ume); display: grid; place-items: center; }
+  .mark i::after { content: ""; width: 12px; height: 14px; background: var(--paper); border-radius: 2px 8px 8px 2px; }
+  .link-btn { background: none; border: 0; padding: 6px 4px; color: var(--text-soft); cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+  .link-btn:hover { color: var(--text); }
+
+  h1 { margin: 28px 0 10px; font-size: clamp(32px, 6.4vw, 56px); line-height: 1.1; font-weight: 900; letter-spacing: -.01em; max-width: 14em; }
+  .lead { margin: 0 0 28px; max-width: 38em; color: var(--text-soft); }
+
+  /* the "scene" */
+  .stage {
+    position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 28px;
+    min-height: 560px; padding: clamp(14px, 3vw, 28px); border-radius: 22px; overflow: hidden;
+    background:
+      radial-gradient(70% 55% at 82% 14%, rgba(255, 214, 170, .32), transparent 60%),
+      linear-gradient(180deg, var(--dusk) 0%, var(--plum) 58%, #7b4a82 100%);
+    border: 1px solid var(--line);
+  }
+
+  .drop {
+    display: grid; place-items: center; text-align: center; gap: 6px; padding: 34px 18px; cursor: pointer;
+    border: 2px dashed rgba(239, 234, 255, .45); border-radius: 16px; background: rgba(22, 18, 43, .35);
+    transition: background .15s, border-color .15s;
+  }
+  .drop[hidden] { display: none; }
+  .drop:hover, .drop.is-over { background: rgba(22, 18, 43, .55); border-color: var(--lantern); }
+  .drop strong { font-size: 20px; font-weight: 900; }
+  .drop span { color: var(--text-soft); font-size: 15px; }
+  .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .drop:focus-within { outline: 3px solid var(--lantern); outline-offset: 3px; }
+
+  .game { display: grid; gap: 2px; padding: 16px 18px; border-radius: 16px; background: rgba(22, 18, 43, .55); border: 1px solid var(--line); }
+  .game[hidden] { display: none; }
+  .game h2 { margin: 0; font-size: 22px; font-weight: 900; line-height: 1.3; }
+  .game p { margin: 0; color: var(--text-soft); font-size: 15px; }
+  .game .swap { justify-self: start; margin-top: 4px; }
+
+  /* dialogue box: same shape the engine draws */
+  .say {
+    position: relative; background: var(--paper); color: var(--ink); border-radius: 20px;
+    padding: 20px 24px 14px; box-shadow: 0 18px 40px rgba(10, 6, 28, .45); border: 2px solid rgba(255, 255, 255, .85);
+  }
+  .say .who {
+    position: absolute; top: -17px; left: 20px; padding: 3px 16px; border-radius: 999px;
+    background: var(--ume); color: #fff; font-weight: 900; font-size: 15px; line-height: 1.6;
+  }
+  .say .txt { margin: 6px 0 0; min-height: 3.3em; font-size: 18px; line-height: 1.65; font-weight: 500; max-width: 60ch; }
+  .say .txt.is-bad { color: #9c1c4a; }
+  .jobs { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 2px; font-size: 15px; color: var(--ink-soft); }
+  .jobs[hidden], .choices[hidden] { display: none; }
+  .jobs li { display: flex; align-items: center; gap: 10px; }
+  .jobs li::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid currentColor; flex: none; }
+  .jobs li[data-s="run"] { color: var(--ink); font-weight: 700; }
+  .jobs li[data-s="run"]::before { border-color: var(--ume); background: var(--ume); animation: pulse 1s ease-in-out infinite alternate; }
+  .jobs li[data-s="ok"] { color: #137a5c; }
+  .jobs li[data-s="ok"]::before { background: #137a5c; border-color: #137a5c; }
+  .jobs li[data-s="bad"] { color: #9c1c4a; font-weight: 700; }
+  .jobs li[data-s="bad"]::before { background: #9c1c4a; border-color: #9c1c4a; }
+  @keyframes pulse { from { transform: scale(.7); } to { transform: scale(1.15); } }
+
+  .choices { display: grid; gap: 10px; margin: 14px 0 4px; }
+  .choice {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 18px; border-radius: 14px;
+    background: var(--ink); color: var(--paper); text-decoration: none; font-weight: 700; border: 2px solid var(--ink);
+    transition: transform .12s, background .12s;
+  }
+  .choice small { font-weight: 500; opacity: .7; white-space: nowrap; }
+  .choice:hover { background: var(--ume-deep); border-color: var(--ume-deep); transform: translateX(3px); }
+  .choice.is-plain { background: transparent; color: var(--ink); }
+  .choice.is-plain:hover { color: #fff; }
+
+  .foot { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(28, 21, 48, .12); font-size: 14px; font-weight: 700; }
+  .foot .link-btn, .foot a { color: var(--ink-soft); padding: 4px 0; }
+  .foot .link-btn:hover, .foot a:hover { color: var(--ume-deep); }
+
+  /* options */
+  .opts { display: grid; gap: 22px; padding: 26px 0 8px; }
+  fieldset { border: 0; margin: 0; padding: 0; }
+  legend { padding: 0; margin-bottom: 8px; font-weight: 700; }
+  .seg { display: flex; flex-wrap: wrap; gap: 8px; }
+  .seg label { position: relative; }
+  .seg input { position: absolute; opacity: 0; inset: 0; }
+  .seg span { display: block; padding: 8px 16px; border-radius: 999px; border: 2px solid var(--line); cursor: pointer; user-select: none; }
+  .seg input:checked + span { background: var(--paper); color: var(--ink); border-color: var(--paper); font-weight: 700; }
+  .seg input:focus-visible + span { outline: 3px solid var(--lantern); outline-offset: 3px; }
+  .check { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+  .check input { margin-top: 7px; accent-color: var(--ume); width: 18px; height: 18px; }
+  .check small { display: block; color: var(--text-soft); font-size: 14px; line-height: 1.5; }
+  .go {
+    justify-self: start; padding: 14px 30px; border: 0; border-radius: 14px; cursor: pointer; font-weight: 900; font-size: 18px;
+    background: var(--ume); color: #fff; box-shadow: 0 8px 0 var(--ume-deep); transition: transform .1s, box-shadow .1s;
+  }
+  .go:hover:not(:disabled) { transform: translateY(2px); box-shadow: 0 6px 0 var(--ume-deep); }
+  .go:active:not(:disabled) { transform: translateY(8px); box-shadow: 0 0 0 var(--ume-deep); }
+  .go:disabled { background: #5a4f7e; box-shadow: 0 8px 0 #3d3560; color: #cfc7e8; cursor: not-allowed; }
+
+  .note { margin: 40px 0 56px; padding-top: 22px; border-top: 1px solid var(--line); color: var(--text-soft); font-size: 15px; max-width: 46em; }
+  .note p { margin: 0 0 10px; }
+
+  /* settings dialog */
+  dialog { width: min(520px, calc(100vw - 24px)); padding: 0; border: 0; border-radius: 20px; background: var(--paper); color: var(--ink); box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
+  dialog::backdrop { background: rgba(14, 10, 32, .72); }
+  dialog form { display: grid; gap: 16px; padding: 24px; }
+  dialog h2 { margin: 0; font-size: 22px; font-weight: 900; }
+  dialog label.f { display: grid; gap: 4px; font-weight: 700; font-size: 15px; }
+  dialog label.f small { font-weight: 400; color: var(--ink-soft); }
+  dialog input[type=text], dialog input[type=password] { padding: 10px 12px; border-radius: 10px; border: 2px solid #d9d0ea; background: #fff; color: var(--ink); width: 100%; }
+  dialog input:focus-visible { outline: 3px solid var(--lantern); border-color: var(--ink); }
+  dialog details { font-size: 15px; color: var(--ink-soft); }
+  dialog summary { cursor: pointer; font-weight: 700; color: var(--ink); }
+  dialog ol { margin: 8px 0 0; padding-left: 20px; }
+  dialog code { background: #efe8fb; padding: 1px 5px; border-radius: 5px; font-size: .92em; }
+  .row { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+  .btn { padding: 10px 20px; border-radius: 12px; border: 2px solid var(--ink); background: transparent; cursor: pointer; font-weight: 700; color: var(--ink); }
+  .btn.primary { background: var(--ume); border-color: var(--ume); color: #fff; }
+
+  @media (max-width: 560px) {
+    body { font-size: 16px; }
+    .stage { min-height: 0; }
+    .say { padding: 20px 16px 12px; }
+    .say .txt { font-size: 17px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <a class="mark" href="./"><i aria-hidden="true"></i>DracoEngine</a>
+    <button class="link-btn" type="button" id="openSettings">Pengaturan GitHub</button>
+  </header>
+
+  <main>
+    <h1>Ubah game DracoEngine jadi aplikasi sungguhan</h1>
+    <p class="lead">Unggah file .zip dari tombol Download .zip di editor. Semua gambar dan suara dari link aset diunduh lalu dikemas ke dalam APK (Android) atau EXE (Windows), jadi game bisa dimainkan tanpa internet.</p>
+
+    <section class="stage" aria-label="Pembuat aplikasi">
+      <div>
+        <label class="drop" id="drop">
+          <input type="file" id="file" accept=".zip,application/zip">
+          <strong>Seret file .zip ke sini</strong>
+          <span>atau klik untuk memilih file</span>
+        </label>
+        <div class="game" id="game" hidden>
+          <h2 id="gTitle"></h2>
+          <p id="gMeta"></p>
+          <p id="gHosts"></p>
+          <button class="link-btn swap" type="button" id="swap">Pilih file lain</button>
+        </div>
+      </div>
+
+      <div class="say">
+        <span class="who">Pembuat</span>
+        <p class="txt" id="sayText" aria-hidden="true"></p>
+        <p class="sr-only" id="sayLive" role="status" aria-live="polite"></p>
+        <ul class="jobs" id="jobs" hidden></ul>
+        <div class="choices" id="choices" hidden></div>
+        <div class="foot">
+          <button class="link-btn" type="button" id="reset">Mulai ulang</button>
+          <button class="link-btn" type="button" id="openSettings2">Pengaturan</button>
+          <a id="historyLink" href="#" target="_blank" rel="noopener">Riwayat build</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="opts">
+      <fieldset>
+        <legend>Hasil</legend>
+        <div class="seg" id="segPlatform">
+          <label><input type="radio" name="platforms" value="both" checked><span>APK dan EXE</span></label>
+          <label><input type="radio" name="platforms" value="android"><span>APK Android</span></label>
+          <label><input type="radio" name="platforms" value="windows"><span>EXE Windows</span></label>
+        </div>
+      </fieldset>
+      <fieldset id="orientBox">
+        <legend>Layar di Android</legend>
+        <div class="seg">
+          <label><input type="radio" name="orientation" value="landscape" checked><span>Mendatar</span></label>
+          <label><input type="radio" name="orientation" value="portrait"><span>Tegak</span></label>
+          <label><input type="radio" name="orientation" value="auto"><span>Ikuti perangkat</span></label>
+        </div>
+      </fieldset>
+      <label class="check">
+        <input type="checkbox" id="allowMissing">
+        <span>Lanjutkan walau ada aset yang gagal diunduh<small>Tanpa ini, build berhenti dan memberi tahu link mana yang mati, supaya game tidak jadi tanpa gambar atau suara.</small></span>
+      </label>
+      <button class="go" type="button" id="build" disabled>Buat aplikasi</button>
+    </div>
+
+    <section class="note">
+      <p>File game dan token hanya dikirim ke GitHub (api.github.com). Build berjalan di GitHub Actions di repo kamu, biasanya 5 sampai 15 menit, dan hasilnya muncul sebagai Release di repo itu.</p>
+      <p>Aplikasi Windows belum ditandatangani, jadi Windows SmartScreen bisa menampilkan peringatan pada kali pertama dibuka.</p>
+    </section>
+  </main>
+</div>
+
+<dialog id="settings">
+  <form method="dialog" id="settingsForm">
+    <h2>Pengaturan GitHub</h2>
+    <label class="f">Repo
+      <input type="text" id="repo" placeholder="pemilik/nama-repo" autocomplete="off" spellcheck="false">
+    </label>
+    <label class="f">Branch
+      <input type="text" id="branch" placeholder="kosongkan untuk branch bawaan repo" autocomplete="off" spellcheck="false">
+    </label>
+    <label class="f">Token akses
+      <input type="password" id="token" placeholder="github_pat_..." autocomplete="off" spellcheck="false">
+      <small>Disimpan hanya di browser ini dan hanya dikirim ke api.github.com.</small>
+    </label>
+    <details>
+      <summary>Cara membuat token</summary>
+      <ol>
+        <li>Di GitHub buka Settings, Developer settings, Personal access tokens, Fine-grained tokens, lalu Generate new token.</li>
+        <li>Repository access: Only select repositories, pilih repo converter ini.</li>
+        <li>Permissions: <code>Contents</code> dan <code>Actions</code>, masing-masing Read and write.</li>
+        <li>Generate, salin token, tempel di kolom di atas.</li>
+      </ol>
+    </details>
+    <div class="row">
+      <button class="btn" type="button" id="cancelSettings">Batal</button>
+      <button class="btn primary" type="submit" value="save" id="saveSettings">Simpan</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ------------------------------------------------------------ helpers */
+  var $ = function (id) { return document.getElementById(id); };
+  var STORE_KEY = "draco.converter.v1";
+  var POLL_MS = window.__DRACO_POLL_MS || 6000;
+  var INSTANT = !!window.__DRACO_INSTANT || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var API = "https://api.github.com";
+
+  function lsGet() { try { return JSON.parse(localStorage.getItem(STORE_KEY) || "{}") || {}; } catch (e) { return {}; } }
+  function lsSet(v) { try { localStorage.setItem(STORE_KEY, JSON.stringify(v)); } catch (e) { /* private mode: settings last until reload */ } }
+  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+
+  function defaultRepo() {
+    var host = location.hostname, m = host.match(/^([^.]+)\.github\.io$/i);
+    var first = location.pathname.split("/").filter(Boolean)[0];
+    if (m && first && first.indexOf(".") < 0) return m[1] + "/" + first;
+    return "Natanxz/DracoEngine-to-APK";
+  }
+
+  var S = Object.assign({ repo: defaultRepo(), branch: "", token: "" }, lsGet());
+  var state = { file: null, bytes: null, info: null, busy: false, run: 0 };
+
+  /* ------------------------------------------------------------ the dialogue box */
+  var typer = null;
+  function say(text, opts) {
+    opts = opts || {};
+    var el = $("sayText");
+    clearInterval(typer);
+    el.classList.toggle("is-bad", !!opts.bad);
+    $("sayLive").textContent = text;
+    if (INSTANT || text.length > 180) { el.textContent = text; return; }
+    var i = 0;
+    el.textContent = "";
+    typer = setInterval(function () {
+      i += 2;
+      el.textContent = text.slice(0, i);
+      if (i >= text.length) clearInterval(typer);
+    }, 22);
+  }
+  function setJobs(list) {
+    var ul = $("jobs");
+    ul.hidden = !list || !list.length;
+    ul.textContent = "";
+    (list || []).forEach(function (j) {
+      var li = document.createElement("li");
+      li.dataset.s = j.s;
+      li.textContent = j.label;
+      ul.appendChild(li);
+    });
+  }
+  function setChoices(items) {
+    var box = $("choices");
+    box.textContent = "";
+    box.hidden = !items || !items.length;
+    (items || []).forEach(function (c) {
+      var a = document.createElement("a");
+      a.className = "choice" + (c.plain ? " is-plain" : "");
+      a.href = c.href; a.target = "_blank"; a.rel = "noopener";
+      var b = document.createElement("span"); b.textContent = c.label; a.appendChild(b);
+      if (c.note) { var s = document.createElement("small"); s.textContent = c.note; a.appendChild(s); }
+      box.appendChild(a);
+    });
+  }
+
+  /* ------------------------------------------------------------ reading the .zip in the browser */
+  async function inflateRaw(u8) {
+    var stream = new Blob([u8]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  function zipEntries(buf) {
+    var dv = new DataView(buf), u8 = new Uint8Array(buf), eocd = -1;
+    for (var i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 22 - 65535); i--) {
+      if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error("Ini bukan file .zip yang valid.");
+    var count = dv.getUint16(eocd + 10, true), off = dv.getUint32(eocd + 16, true), out = [], dec = new TextDecoder();
+    for (var n = 0; n < count; n++) {
+      if (dv.getUint32(off, true) !== 0x02014b50) throw new Error("Isi .zip rusak.");
+      var method = dv.getUint16(off + 10, true), csize = dv.getUint32(off + 20, true);
+      var nlen = dv.getUint16(off + 28, true), elen = dv.getUint16(off + 30, true), clen = dv.getUint16(off + 32, true), lho = dv.getUint32(off + 42, true);
+      var name = dec.decode(u8.subarray(off + 46, off + 46 + nlen));
+      off += 46 + nlen + elen + clen;
+      out.push({ name: name, method: method, csize: csize, lho: lho });
+    }
+    return out.map(function (e) {
+      e.read = async function () {
+        var start = e.lho + 30 + dv.getUint16(e.lho + 26, true) + dv.getUint16(e.lho + 28, true);
+        var raw = u8.subarray(start, start + e.csize);
+        if (e.method === 0) return raw;
+        if (e.method === 8) return inflateRaw(raw);
+        throw new Error("Metode kompresi .zip tidak didukung.");
+      };
+      return e;
+    });
+  }
+
+  // Same rules as tools/prepare-game.mjs, so the count shown here matches what the build will download.
+  var TEXT_KEYS = { text: 1, desc: 1, description: 1, name: 1, title: 1, speaker: 1, question: 1, label: 1, note: 1, notes: 1, bio: 1 };
+  var WHOLE_URL = /^https?:\/\/\S+$/i;
+  function collectUrls(node, key, set) {
+    if (typeof node === "string") {
+      if (key && TEXT_KEYS[key]) return;
+      if (WHOLE_URL.test(node.trim())) set[node.trim()] = 1;
+      var re = /url\(\s*(['"]?)\s*(https?:\/\/[^'")\s]+)\s*\1\s*\)/gi, m;
+      while ((m = re.exec(node))) set[m[2]] = 1;
+    } else if (Array.isArray(node)) {
+      node.forEach(function (x) { collectUrls(x, key, set); });
+    } else if (node && typeof node === "object") {
+      Object.keys(node).forEach(function (k) { collectUrls(node[k], k, set); });
+    }
+  }
+  async function scanZip(buf, fileName) {
+    var entries = zipEntries(buf).filter(function (e) { return /\.json$/i.test(e.name) && !/(^|\/)(__MACOSX|\.)/.test(e.name); });
+    var assetsObj = null, scenesObj = null, dec = new TextDecoder();
+    for (var i = 0; i < entries.length; i++) {
+      var obj = null;
+      try { obj = JSON.parse(dec.decode(await entries[i].read())); } catch (e) { continue; }
+      if (obj && obj.assets && !assetsObj) assetsObj = obj;
+      if (obj && obj.scenes && !scenesObj) scenesObj = obj;
+    }
+    if (!assetsObj || !scenesObj) throw new Error("Zip ini tidak berisi _assets.json dan _scenes.json. Ekspor game dengan tombol Download .zip di editor.");
+    var meta = scenesObj.meta || assetsObj.meta || {};
+    var sc = scenesObj.scenes || {}, dyn = Array.isArray(sc.dynamic) ? sc.dynamic : [], sta = Array.isArray(sc.static) ? sc.static : [];
+    var dialogs = dyn.reduce(function (n, s) { return n + (Array.isArray(s.dialogs) ? s.dialogs.length : 0); }, 0);
+    var urls = {};
+    collectUrls({ meta: meta, assets: assetsObj.assets, scenes: sc, gui: scenesObj.gui, variables: scenesObj.variables }, "", urls);
+    var list = Object.keys(urls), hosts = {};
+    list.forEach(function (u) { try { var h = new URL(u).hostname; hosts[h] = (hosts[h] || 0) + 1; } catch (e) { /* ignore */ } });
+    var title = String(meta.title || fileName.replace(/\.zip$/i, "").replace(/[_-]+/g, " ")).trim() || "Game";
+    return { title: title, version: String(assetsObj.version || scenesObj.version || "0.0.1"), scenes: dyn.length + sta.length, dialogs: dialogs, urls: list.length, hosts: hosts };
+  }
+  function slugify(s) {
+    s = String(s || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+    return s || "game";
+  }
+
+  /* ------------------------------------------------------------ choosing a file */
+  async function useFile(file) {
+    if (!file) return;
+    if (state.busy) return;
+    try {
+      var buf = await file.arrayBuffer();
+      var info = await scanZip(buf, file.name);
+      state.file = file; state.bytes = new Uint8Array(buf); state.info = info;
+      $("drop").hidden = true;
+      $("game").hidden = false;
+      $("gTitle").textContent = info.title;
+      $("gMeta").textContent = "Versi " + info.version + ", " + info.scenes + " scene, " + info.dialogs + " dialog.";
+      var hostList = Object.keys(info.hosts).sort(function (a, b) { return info.hosts[b] - info.hosts[a]; })
+        .map(function (h) { return h + " (" + info.hosts[h] + ")"; }).join(", ");
+      $("gHosts").textContent = info.urls
+        ? info.urls + " link gambar dan suara akan diunduh ke dalam aplikasi dari " + hostList + "."
+        : "Tidak ada link aset di game ini, jadi hanya teks dan pengaturan yang dikemas.";
+      $("build").disabled = false;
+      say(info.urls
+        ? "Game “" + info.title + "” terbaca. Ada " + info.urls + " aset yang akan dikemas. Pilih hasilnya lalu tekan Buat aplikasi."
+        : "Game “" + info.title + "” terbaca, tapi tidak ada link aset di dalamnya. Tetap mau dibuat?");
+    } catch (e) {
+      say(e.message || String(e), { bad: true });
+    }
+  }
+  function clearFile() {
+    state.file = null; state.bytes = null; state.info = null;
+    $("file").value = "";
+    $("drop").hidden = false;
+    $("game").hidden = true;
+    $("build").disabled = true;
+  }
+
+  var drop = $("drop");
+  $("file").addEventListener("change", function (e) { useFile(e.target.files[0]); });
+  ["dragenter", "dragover"].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add("is-over"); }); });
+  ["dragleave", "drop"].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.remove("is-over"); }); });
+  drop.addEventListener("drop", function (e) { useFile(e.dataTransfer.files[0]); });
+  $("swap").addEventListener("click", function () { if (!state.busy) { clearFile(); say("Seret file .zip game kamu ke kotak di atas."); } });
+
+  /* ------------------------------------------------------------ GitHub API */
+  async function api(method, path, body) {
+    var res = await fetch(API + path, {
+      method: method,
+      headers: Object.assign({
+        Authorization: "Bearer " + S.token,
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28"
+      }, body ? { "Content-Type": "application/json" } : {}),
+      body: body ? JSON.stringify(body) : undefined
+    });
+    var text = await res.text(), data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (e) { /* not JSON */ }
+    if (!res.ok) {
+      var err = new Error((data && data.message) || ("HTTP " + res.status));
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  }
+  function toBase64(u8) {
+    var s = "", chunk = 0x8000;
+    for (var i = 0; i < u8.length; i += chunk) s += String.fromCharCode.apply(null, u8.subarray(i, i + chunk));
+    return btoa(s);
+  }
+  function repoUrl(path) { return "https://github.com/" + S.repo + (path || ""); }
+  function enc(p) { return p.split("/").map(encodeURIComponent).join("/"); }
+
+  var JOB_TEXT = {
+    "Import assets": { label: "Mengunduh gambar dan suara", say: "Mengunduh semua gambar dan suara dari link aset ke dalam aplikasi…" },
+    "Android (APK)": { label: "Membangun APK", say: "Membangun APK Android. Tahap ini yang paling lama…" },
+    "Windows (EXE)": { label: "Membangun EXE", say: "Membangun EXE Windows…" },
+    "Publish release": { label: "Menerbitkan hasil", say: "Hampir selesai, menerbitkan hasil ke Release…" }
+  };
+
+  function friendly(e, stage) {
+    var s = e && e.status, m = (e && e.message) || String(e);
+    if (s === 401) return "Token ditolak GitHub. Buka Pengaturan GitHub dan tempel token yang masih berlaku.";
+    if (s === 403) return "Token tidak punya izin untuk " + stage + ". Pastikan Contents dan Actions diatur ke Read and write. (" + m + ")";
+    if (s === 404 && stage === "repo") return "Repo " + S.repo + " tidak ditemukan, atau token belum diberi akses ke repo itu.";
+    if (s === 404 && stage === "workflow") return "File .github/workflows/build.yml tidak ada di branch " + (S.branch || "bawaan") + ". Pastikan kode converter sudah di-push ke branch itu.";
+    if (s === 422) return "GitHub menolak permintaan ini: " + m;
+    return "Gagal pada tahap " + stage + ": " + m;
+  }
+
+  /* ------------------------------------------------------------ the build */
+  async function build() {
+    if (state.busy || !state.bytes) return;
+    if (!S.token || !/^[\w.-]+\/[\w.-]+$/.test(S.repo)) {
+      say("Isi dulu repo dan token GitHub di Pengaturan.", { bad: true });
+      openSettings();
+      return;
+    }
+    state.busy = true;
+    $("build").disabled = true;
+    setChoices([]);
+    var stage = "repo";
+    try {
+      say("Memeriksa akses ke " + S.repo + "…");
+      var repo = await api("GET", "/repos/" + S.repo);
+      if (!repo.permissions || !repo.permissions.push) throw Object.assign(new Error("token hanya bisa membaca"), { status: 403 });
+      var ref = S.branch || repo.default_branch;
+      if (!ref) throw new Error("Repo ini masih kosong. Push kode converter ke repo dulu.");
+
+      stage = "workflow";
+      await api("GET", "/repos/" + S.repo + "/actions/workflows/build.yml");
+
+      stage = "mengunggah zip";
+      var path = "games/" + slugify(state.info.title) + ".zip";
+      say("Mengunggah game ke " + path + "…");
+      var sha;
+      try { sha = (await api("GET", "/repos/" + S.repo + "/contents/" + enc(path) + "?ref=" + encodeURIComponent(ref))).sha; } catch (e) { if (e.status !== 404) throw e; }
+      await api("PUT", "/repos/" + S.repo + "/contents/" + enc(path), {
+        message: "Add game " + state.info.title + " " + state.info.version,
+        content: toBase64(state.bytes), branch: ref, sha: sha
+      });
+
+      stage = "memulai build";
+      var before = 0;
+      var prev = await api("GET", "/repos/" + S.repo + "/actions/workflows/build.yml/runs?event=workflow_dispatch&per_page=1");
+      if (prev.workflow_runs && prev.workflow_runs[0]) before = prev.workflow_runs[0].run_number;
+      say("Memulai build…");
+      await api("POST", "/repos/" + S.repo + "/actions/workflows/build.yml/dispatches", {
+        ref: ref,
+        inputs: {
+          zip_path: path,
+          platforms: document.querySelector("input[name=platforms]:checked").value,
+          orientation: document.querySelector("input[name=orientation]:checked").value,
+          allow_missing: $("allowMissing").checked ? "true" : "false"
+        }
+      });
+
+      stage = "menunggu build";
+      var run = null, t0 = Date.now();
+      while (!run && Date.now() - t0 < 120000) {
+        await sleep(POLL_MS);
+        var list = await api("GET", "/repos/" + S.repo + "/actions/workflows/build.yml/runs?event=workflow_dispatch&per_page=5");
+        run = (list.workflow_runs || []).filter(function (r) { return r.run_number > before; }).sort(function (a, b) { return a.run_number - b.run_number; })[0] || null;
+      }
+      if (!run) throw new Error("build tidak muncul di Actions dalam 2 menit. Cek tab Actions di repo.");
+      state.run = run.id;
+      $("historyLink").href = run.html_url;
+      $("historyLink").textContent = "Buka build ini";
+
+      var done = false, lastSay = "";
+      while (!done) {
+        run = await api("GET", "/repos/" + S.repo + "/actions/runs/" + run.id);
+        var jobsData = await api("GET", "/repos/" + S.repo + "/actions/runs/" + run.id + "/jobs?per_page=20");
+        var jobs = jobsData.jobs || [];
+        setJobs(jobs.map(function (j) {
+          var t = JOB_TEXT[j.name] || { label: j.name };
+          var st = j.status !== "completed" ? (j.status === "in_progress" ? "run" : "wait")
+            : (j.conclusion === "success" ? "ok" : (j.conclusion === "skipped" ? "ok" : "bad"));
+          return { s: st, label: t.label };
+        }));
+        var running = jobs.filter(function (j) { return j.status === "in_progress"; })[0];
+        var line = running && JOB_TEXT[running.name] ? JOB_TEXT[running.name].say : "Build sudah antre di GitHub, menunggu giliran…";
+        if (line !== lastSay) { say(line); lastSay = line; }
+        if (run.status === "completed") { done = true; break; }
+        await sleep(POLL_MS);
+      }
+
+      if (run.conclusion === "success") await showResult(run);
+      else await showFailure(run);
+    } catch (e) {
+      say(friendly(e, stage), { bad: true });
+    } finally {
+      state.busy = false;
+      $("build").disabled = !state.bytes;
+    }
+  }
+
+  async function showResult(run) {
+    var tag = "build-" + run.run_number, items = [];
+    try {
+      var rel = null;
+      for (var i = 0; i < 5 && !rel; i++) {
+        try { rel = await api("GET", "/repos/" + S.repo + "/releases/tags/" + tag); } catch (e) { if (e.status !== 404) throw e; await sleep(POLL_MS / 2); }
+      }
+      if (rel) {
+        (rel.assets || []).forEach(function (a) {
+          var kind = /\.apk$/i.test(a.name) ? "Unduh APK untuk Android" : /\.exe$/i.test(a.name) ? "Unduh EXE untuk Windows" : "Unduh " + a.name;
+          items.push({ label: kind, note: (a.size / 1048576).toFixed(1) + " MB", href: a.browser_download_url });
+        });
+        items.push({ label: "Buka halaman Release", href: rel.html_url, plain: true });
+      }
+    } catch (e) { /* fall through to the generic link */ }
+    if (!items.length) items.push({ label: "Buka halaman Release", href: repoUrl("/releases"), plain: true });
+    say("Selesai! Aplikasi sudah dibuat. Repo privat meminta kamu masuk ke GitHub di browser ini sebelum mengunduh.");
+    setChoices(items);
+  }
+
+  async function showFailure(run) {
+    var where = "";
+    try {
+      var jobs = (await api("GET", "/repos/" + S.repo + "/actions/runs/" + run.id + "/jobs?per_page=20")).jobs || [];
+      var bad = jobs.filter(function (j) { return j.conclusion === "failure"; })[0];
+      if (bad) {
+        var step = (bad.steps || []).filter(function (s) { return s.conclusion === "failure"; })[0];
+        where = " Gagal di tahap “" + (JOB_TEXT[bad.name] ? JOB_TEXT[bad.name].label : bad.name) + "”" + (step ? ", langkah " + step.name : "") + ".";
+        if (bad.name === "Import assets" && step && /Download|Check/i.test(step.name)) {
+          where += " Biasanya ini berarti ada link aset yang tidak bisa diunduh. Daftarnya ada di ringkasan build; perbaiki linknya di editor, atau centang Lanjutkan walau ada aset yang gagal.";
+        }
+      }
+    } catch (e) { /* keep generic message */ }
+    say("Build tidak berhasil (" + run.conclusion + ")." + where, { bad: true });
+    setChoices([{ label: "Buka log build di GitHub", href: run.html_url, plain: true }]);
+  }
+
+  $("build").addEventListener("click", build);
+  $("reset").addEventListener("click", function () {
+    if (state.busy) return;
+    clearFile(); setJobs([]); setChoices([]);
+    say("Seret file .zip game kamu ke kotak di atas, lalu tekan Buat aplikasi.");
+  });
+  $("segPlatform").addEventListener("change", function () {
+    $("orientBox").hidden = document.querySelector("input[name=platforms]:checked").value === "windows";
+  });
+
+  /* ------------------------------------------------------------ settings */
+  var dlg = $("settings");
+  function openSettings() {
+    $("repo").value = S.repo; $("branch").value = S.branch; $("token").value = S.token;
+    if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+  }
+  $("openSettings").addEventListener("click", openSettings);
+  $("openSettings2").addEventListener("click", openSettings);
+  $("cancelSettings").addEventListener("click", function () { dlg.close(); });
+  $("settingsForm").addEventListener("submit", function () {
+    S.repo = $("repo").value.trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/\/+$/, "");
+    S.branch = $("branch").value.trim();
+    S.token = $("token").value.trim();
+    lsSet(S);
+    $("historyLink").href = repoUrl("/releases");
+    say(S.token ? "Pengaturan tersimpan di browser ini." : "Token masih kosong, build belum bisa dimulai.");
+  });
+
+  /* ------------------------------------------------------------ start */
+  $("historyLink").href = repoUrl("/releases");
+  say(S.token
+    ? "Halo! Seret file .zip game kamu ke kotak di atas, lalu tekan Buat aplikasi."
+    : "Halo! Sebelum mulai, isi repo dan token GitHub lewat Pengaturan. Setelah itu seret file .zip game kamu ke kotak di atas.");
+})();
+</script>
+</body>
+</html>
