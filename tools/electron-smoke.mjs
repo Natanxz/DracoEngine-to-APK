@@ -45,10 +45,12 @@ try {
   }
   assert.ok(tab, "no app://game/ window appeared" + (exitCode !== null ? ` (app exited with code ${exitCode})` : "") + "\n" + output);
   c = await cdp(tab.webSocketDebuggerUrl);
+  const urlById = new Map();
   c.on((m, p) => {
     if (m === "Runtime.exceptionThrown") problems.push("exception: " + (p.exceptionDetails.exception?.description || p.exceptionDetails.text));
     if (m === "Runtime.consoleAPICalled" && p.type === "error") problems.push("console.error: " + p.args.map((a) => a.value ?? a.description).join(" "));
-    if (m === "Network.loadingFailed" && !p.canceled) problems.push("request failed: " + (p.errorText || "") + " " + p.requestId);
+    if (m === "Network.requestWillBeSent") urlById.set(p.requestId, p.request.url);
+    if (m === "Network.loadingFailed" && !p.canceled) problems.push("request failed: " + (p.errorText || "") + " " + (urlById.get(p.requestId) || p.requestId));
     if (m === "Network.responseReceived" && p.response.status >= 400) problems.push("HTTP " + p.response.status + " " + p.response.url);
   });
   await c.send("Runtime.enable"); await c.send("Network.enable"); await c.send("Page.enable");
