@@ -58,7 +58,7 @@ async function launchChrome(chrome, profileRoot) {
   throw new Error("Chrome did not expose a debugging port.\n" + lastErr);
 }
 
-function cdp(wsUrl) {
+export function cdp(wsUrl) {
   const ws = new WebSocket(wsUrl);
   let id = 0;
   const pending = new Map();

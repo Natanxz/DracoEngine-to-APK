@@ -29,3 +29,42 @@ jobs:
         run: |
           for f in shells/electron/main.js shells/electron/preload.js shells/electron/configure.mjs shells/android/*.mjs tools/*.mjs; do node --check "$f"; done
           bash -n shells/android/sign-apk.sh
+
+  # Starts the real Electron shell (main.js + preload.js) on a virtual display, once from a
+  # plain folder and once from an app.asar, which is how electron-builder ships the Windows EXE.
+  electron:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build a fixture game bundle
+        run: node tools/selftest.mjs --keep build/www
+      - name: Lay the app out like electron-builder does
+        run: |
+          mkdir -p build/app
+          cp shells/electron/main.js shells/electron/preload.js build/app/
+          cp -r build/www build/app/www
+          echo '{"name":"smoke","version":"0.0.1","main":"main.js"}' > build/app/package.json
+          npx --yes @electron/asar pack build/app build/app.asar
+      - name: Install Electron
+        run: |
+          mkdir -p build/electron
+          cd build/electron
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund electron@^33.0.0
+      - name: Run the app (folder, then app.asar)
+        run: |
+          for APP in build/app build/app.asar; do
+            echo "::group::$APP"
+            xvfb-run -a node tools/electron-smoke.mjs build/electron/node_modules/.bin/electron "$APP" "build/shot-$(basename "$APP").png"
+            echo "::endgroup::"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: electron-screenshots
+          path: build/shot-*.png
+          if-no-files-found: ignore
+          retention-days: 3
