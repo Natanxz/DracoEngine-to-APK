@@ -41,7 +41,8 @@ Pemutar game di dalam aplikasi adalah kode player DracoEngine asli (`runtime/`),
 - Link yang bukan gambar/suara/video (misalnya halaman web) dibiarkan sebagai link. Itu hanya aktif kalau pemain online.
 - Aplikasi Windows belum ditandatangani, jadi SmartScreen bisa memberi peringatan di kali pertama.
 - Ikon aplikasi memakai ikon game bila berupa PNG berukuran minimal 256 px; kalau tidak, dipakai ikon bawaan.
-- Build Android dan Windows hanya berjalan di GitHub Actions (butuh Android SDK dan Windows). Importer, pemutar offline, dan halaman web diuji otomatis; langkah Capacitor dan electron-builder baru terbukti saat build pertamamu berjalan, jadi lihat log Actions bila ada yang gagal.
+- Build Android dan Windows hanya berjalan di GitHub Actions (butuh Android SDK dan Windows). Keduanya sudah dibuktikan membangun game nyata ("Bad Days"): APK berisi semua aset, tanpa link remote, ikon game, dan ditandatangani; EXE terbangun dengan ikon game.
+- Yang belum diuji otomatis: menjalankan APK di perangkat/emulator Android dan menjalankan EXE di Windows sungguhan. Shell Electron diuji di Linux (dari folder dan dari `app.asar`, tata letak yang sama dengan EXE): pemutar tampil, aset dan audio tersaji, tombol Exit menutup aplikasi. Jika ada yang aneh di perangkat, lihat log build di tab Actions.
 
 ## Struktur
 
