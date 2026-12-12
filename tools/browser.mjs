@@ -71,7 +71,12 @@ export function cdp(wsUrl) {
   return new Promise((resolve, reject) => {
     ws.onerror = () => reject(new Error("DevTools socket error"));
     ws.onopen = () => resolve({
-      send: (method, params = {}) => new Promise((res, rej) => { const i = ++id; pending.set(i, { resolve: res, reject: rej }); ws.send(JSON.stringify({ id: i, method, params })); }),
+      send: (method, params = {}) => new Promise((res, rej) => {
+        const i = ++id;
+        const timer = setTimeout(() => { pending.delete(i); rej(new Error("DevTools call timed out: " + method)); }, 30000);
+        pending.set(i, { resolve: (v) => { clearTimeout(timer); res(v); }, reject: (e) => { clearTimeout(timer); rej(e); } });
+        ws.send(JSON.stringify({ id: i, method, params }));
+      }),
       on: (h) => handlers.push(h),
       close: () => ws.close(),
     });

@@ -34,6 +34,7 @@ jobs:
   # plain folder and once from an app.asar, which is how electron-builder ships the Windows EXE.
   electron:
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

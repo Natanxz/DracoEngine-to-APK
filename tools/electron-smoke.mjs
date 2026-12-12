@@ -16,12 +16,18 @@ const [electronBin, appPath, shot] = process.argv.slice(2);
 if (!electronBin || !appPath) { console.error("Usage: node tools/electron-smoke.mjs <electron-binary> <app dir|app.asar> [screenshot.png]"); process.exit(1); }
 
 const port = 9300 + (process.pid % 500);
-const proc = spawn(electronBin, [appPath, "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--remote-debugging-port=" + port], { stdio: ["ignore", "pipe", "pipe"] });
-let output = "";
-proc.stdout.on("data", (d) => { output = (output + d).slice(-3000); });
-proc.stderr.on("data", (d) => { output = (output + d).slice(-3000); });
+// Electron's helper processes can keep inherited pipes open after the app has quit, which would keep this
+// script alive forever. So the app's output goes straight to our own stdout/stderr (it shows up in the CI
+// log), and the script ends with an explicit process.exit and a hard time limit.
+const proc = spawn(electronBin, [appPath, "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--remote-debugging-port=" + port], { stdio: ["ignore", "inherit", "inherit"] });
+const output = "(see the app output above)";
 let exitCode = null;
 proc.on("exit", (code) => { exitCode = code ?? -1; });
+const HARD_LIMIT = setTimeout(() => {
+  console.error("\nELECTRON SMOKE TEST FAILED (" + appPath + ")\nHard time limit (150 s) reached.");
+  try { proc.kill("SIGKILL"); } catch { /* gone */ }
+  process.exit(1);
+}, 150000);
 
 const problems = [];
 let c = null;
@@ -104,4 +110,6 @@ try {
 } finally {
   try { c && c.close(); } catch { /* ignore */ }
   if (exitCode === null) proc.kill("SIGKILL");
+  clearTimeout(HARD_LIMIT);
+  process.exit(process.exitCode || 0);
 }
