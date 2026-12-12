@@ -11,7 +11,7 @@ import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
 import assert from "node:assert/strict";
-import { prepareGame, readZip } from "./prepare-game.mjs";
+import { prepareGame, readZip, androidAppId, semverOf } from "./prepare-game.mjs";
 
 // ------------------------------------------------------------ tiny file makers
 
@@ -79,6 +79,7 @@ function makeZip(files) {
 const bgPng = makePng(320, 180, (x, y) => [30 + (x % 200), 60 + (y % 150), 140, 255]);
 const iconPng = makePng(256, 256, (x, y) => [240, (x * 255 / 256) | 0, (y * 255 / 256) | 0, 255]);
 const ariaPng = makePng(120, 240, (x, y) => (y > 40 && y < 210 && x > 25 && x < 95 ? [220, 120, 160, 255] : [0, 0, 0, 0]));
+const smallPng = makePng(64, 64, (x, y) => [10, x * 4, y * 4, 255]);
 const wav = makeWav();
 
 function startServer() {
@@ -90,6 +91,7 @@ function startServer() {
       case "/img/bg-copy.png": return send(200, "image/png", bgPng);
       case "/img/icon.png": return send(200, "image/png", iconPng);
       case "/img/aria.png": return send(200, "image/png", ariaPng);
+      case "/img/small.png": return send(200, "image/png", smallPng);
       case "/snd/theme": return send(200, "application/octet-stream", wav);
       case "/hop": return send(302, "text/plain", "", { location: "/img/aria.png" });
       case "/page": return send(200, "text/html", "<html><body>just a web page</body></html>");
@@ -172,6 +174,28 @@ async function main() {
     check("lists the dead URL", () => assert.ok(strict.failed.some((x) => x.url.endsWith("/snd/does-not-exist") && /404/.test(x.reason))));
     const lenient = await prepareGame({ zip: missingZip, out: path.join(tmp, "lenient"), log: quiet, retries: 2, allowMissing: true });
     check("allowMissing lets the build continue", () => assert.equal(lenient.ok, true));
+
+    console.log("icon that needs converting (too small for Windows)");
+    const smallZip = path.join(tmp, "Small.zip");
+    await fs.writeFile(smallZip, makeZip({
+      "s_assets.json": f.assetsJson.replaceAll("/img/icon.png", "/img/small.png"),
+      "s_scenes.json": f.scenesJson.replaceAll("/img/icon.png", "/img/small.png"),
+    }));
+    const small = await prepareGame({ zip: smallZip, out: path.join(tmp, "small"), log: quiet, retries: 2 });
+    check("falls back to the default icon but asks for conversion", () => {
+      assert.equal(small.nativeIcon.source, "fallback");
+      assert.match(small.nativeIcon.convertFrom, /^assets\/[0-9a-f]{20}\.png$/);
+    });
+
+    console.log("Android package names");
+    check("Java keywords and digits are made valid", () => {
+      assert.equal(androidAppId("default"), "com.dracoengine.defaultgame");
+      assert.equal(androidAppId("new"), "com.dracoengine.newgame");
+      assert.equal(androidAppId("2048"), "com.dracoengine.g2048");
+      assert.equal(androidAppId("bad-days"), "com.dracoengine.baddays");
+      assert.equal(semverOf("v2.1"), "2.1.0");
+      assert.equal(semverOf("beta"), "0.0.1");
+    });
 
     console.log("full import");
     const r = await prepareGame({ zip: zipPath, out, log: quiet, retries: 3, force: !!keepDir });

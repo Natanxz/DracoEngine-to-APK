@@ -32,18 +32,30 @@ async function findChrome(arg) {
   throw new Error("Chrome/Chromium not found (pass --chrome <path> or set CHROME_PATH)");
 }
 
-async function launchChrome(chrome, profile) {
-  const proc = spawn(chrome, [
-    "--headless=new", "--no-sandbox", "--disable-gpu", "--no-first-run", "--disable-extensions", "--mute-audio",
-    "--disable-background-networking", "--disable-component-update", "--disable-sync", "--no-default-browser-check",
-    "--remote-debugging-port=0", "--user-data-dir=" + profile, "--window-size=1280,720", "about:blank",
-  ], { stdio: "ignore" });
-  const portFile = path.join(profile, "DevToolsActivePort");
-  for (let i = 0; i < 80; i++) {
-    try { return { proc, port: Number((await fs.readFile(portFile, "utf8")).split("\n")[0]) }; } catch { await sleep(150); }
+// Chrome on a busy CI runner sometimes needs a long time (or a second try) to come up,
+// so retry a few times and report Chrome's own output when it never does.
+async function launchChrome(chrome, profileRoot) {
+  let lastErr = "";
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const profile = path.join(profileRoot, "p" + attempt);
+    await fs.mkdir(profile, { recursive: true });
+    const proc = spawn(chrome, [
+      "--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--no-first-run", "--disable-extensions", "--mute-audio",
+      "--disable-background-networking", "--disable-component-update", "--disable-sync", "--no-default-browser-check",
+      "--remote-debugging-port=0", "--user-data-dir=" + profile, "--window-size=1280,720", "about:blank",
+    ], { stdio: ["ignore", "ignore", "pipe"] });
+    let stderr = "";
+    proc.stderr.on("data", (d) => { stderr = (stderr + d).slice(-1500); });
+    let exited = false;
+    proc.on("exit", () => { exited = true; });
+    const portFile = path.join(profile, "DevToolsActivePort");
+    for (let i = 0; i < 160 && !exited; i++) {
+      try { return { proc, port: Number((await fs.readFile(portFile, "utf8")).split("\n")[0]) }; } catch { await sleep(150); }
+    }
+    lastErr = `attempt ${attempt}: ${exited ? "Chrome exited early" : "no debugging port after 24s"}. ${stderr.trim()}`;
+    proc.kill("SIGKILL");
   }
-  proc.kill();
-  throw new Error("Chrome did not expose a debugging port");
+  throw new Error("Chrome did not expose a debugging port.\n" + lastErr);
 }
 
 function cdp(wsUrl) {
@@ -71,6 +83,7 @@ export async function startBrowser(chromeArg) {
   const chrome = await findChrome(chromeArg);
   const profile = await fs.mkdtemp(path.join(os.tmpdir(), "draco-chrome-"));
   const { proc, port } = await launchChrome(chrome, profile);
+  // (launchChrome keeps one sub-folder per attempt inside `profile`; all of it is removed in close())
   const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
   const tab = targets.find((t) => t.type === "page");
   const c = await cdp(tab.webSocketDebuggerUrl);

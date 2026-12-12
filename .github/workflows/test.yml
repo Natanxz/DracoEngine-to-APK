@@ -3,6 +3,9 @@ name: Tests
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "games/**"   # the converter page commits game zips here; no need to re-run tests for those
+      - "**.md"
   pull_request:
 
 permissions:

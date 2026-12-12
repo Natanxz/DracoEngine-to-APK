@@ -108,11 +108,25 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
+      # The runner image already ships the Android SDK (ANDROID_HOME), including
+      # platform 35 and build-tools 35/36/37, so nothing is installed here.
+      # (android-actions/setup-android fails on current images: "Failed to find package 'tools'".)
+      - name: Check the Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          java -version
+          ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools"
+          SM="$(command -v sdkmanager || ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n1)"
+          yes | "$SM" --licenses > /dev/null || true
 
       - name: Install Capacitor
         working-directory: shells/android
         run: npm install --no-audit --no-fund
+
+      - name: Convert the game icon to PNG
+        working-directory: shells/android
+        continue-on-error: true
+        run: node ../../tools/make-icon.mjs www
 
       - name: Create the Android project
         working-directory: shells/android
@@ -128,6 +142,15 @@ jobs:
       - name: Build release APK
         working-directory: shells/android/android
         run: ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Keep Gradle reports if the build failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-build-reports
+          path: shells/android/android/app/build/reports
+          if-no-files-found: ignore
+          retention-days: 3
 
       - name: Sign APK
         working-directory: shells/android
@@ -168,12 +191,17 @@ jobs:
         with:
           node-version: 22
 
-      - name: Prepare the Electron app
-        run: node shells/electron/configure.mjs build/www
-
       - name: Install Electron
         working-directory: shells/electron
         run: npm install --no-audit --no-fund
+
+      - name: Convert the game icon to PNG
+        working-directory: shells/electron
+        continue-on-error: true
+        run: node ../../tools/make-icon.mjs ../../build/www
+
+      - name: Prepare the Electron app
+        run: node shells/electron/configure.mjs build/www
 
       - name: Build portable EXE
         working-directory: shells/electron

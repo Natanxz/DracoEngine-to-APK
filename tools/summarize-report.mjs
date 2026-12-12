@@ -17,7 +17,7 @@ const out = [
   `- Could not download: **${r.counts.failed}**`,
   `- Left as web links (not image/audio/video): ${r.counts.keptAsLink}`,
   `- Android package: \`${r.appId}\``,
-  `- App icon: ${r.nativeIcon.source === "game" ? "the game's own icon" : "default icon (the game's icon is missing or smaller than 256 px)"}`,
+  `- App icon: ${r.nativeIcon.source === "game" ? "the game's own icon" : r.nativeIcon.convertFrom ? `the game's icon (${r.nativeIcon.convertFrom}), converted to PNG while building` : "default icon (the game has no icon)"}`,
 ];
 if (r.failed.length) {
   out.push("", "#### Links that failed", "", "The game would be missing these. Fix them in the editor, or build with *allow_missing* to continue anyway.", "");

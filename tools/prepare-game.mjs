@@ -391,7 +391,10 @@ export async function prepareGame(opts) {
     const fb = await fs.readFile(path.join(o.out, "src", "asset", "favicon.png"));
     await fs.writeFile(path.join(o.out, "native-icon.png"), fb);
     nativeIcon = { source: "fallback", ...(pngSize(fb) || { width: 0, height: 0 }) };
-    if (!iconRel) pageIcon = "native-icon.png";
+    // The game has an icon we cannot use as is (JPG, WebP, tiny PNG...): the shells convert it with sharp
+    // (tools/make-icon.mjs) and replace this fallback; if that fails the default icon stays.
+    if (iconRel) nativeIcon.convertFrom = iconRel;
+    else pageIcon = "native-icon.png";
   }
 
   // index.html placeholders + game.json
