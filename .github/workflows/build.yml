@@ -7,6 +7,13 @@ name: Build game (APK / EXE)
 # Start it from the converter web page (docs/index.html), or by hand:
 #   1. add the .zip under games/ (letters, digits, . _ - only in the name)
 #   2. Actions > Build game (APK / EXE) > Run workflow
+#
+# No secrets are needed: the Android APK is signed with a one-off key made during the build.
+# The web page uploads each zip to the "uploads" branch (zip_ref) and the converter server starts this
+# workflow; the "Remove uploaded zip" job deletes the zip again as soon as it has been read.
+
+# The converter website finds its build by this title, so it must end with the zip name.
+run-name: "Build ${{ inputs.zip_path }}"
 
 on:
   workflow_dispatch:
@@ -15,6 +22,11 @@ on:
         description: "Game .zip inside this repo, e.g. games/MyGame.zip"
         required: true
         type: string
+      zip_ref:
+        description: "Branch that holds the zip (leave empty when it is part of the branch you run this on)"
+        required: false
+        type: string
+        default: ""
       platforms:
         description: "What to build"
         type: choice
@@ -41,6 +53,7 @@ jobs:
   prepare:
     name: Import assets
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     outputs:
       slug: ${{ steps.prep.outputs.slug }}
       title: ${{ steps.prep.outputs.title }}
@@ -53,18 +66,11 @@ jobs:
         with:
           node-version: 22
 
-      - name: Check the zip path
+      - name: Get the game zip
         env:
           ZIP_PATH: ${{ inputs.zip_path }}
-        run: |
-          if [[ ! "$ZIP_PATH" =~ ^games/[A-Za-z0-9._-]+\.zip$ ]] || [[ "$ZIP_PATH" == *..* ]]; then
-            echo "::error::zip_path must look like games/MyGame.zip (letters, digits, dot, underscore, dash)."
-            exit 1
-          fi
-          if [ ! -f "$ZIP_PATH" ]; then
-            echo "::error::$ZIP_PATH does not exist in this repository."
-            exit 1
-          fi
+          ZIP_REF: ${{ inputs.zip_ref }}
+        run: bash tools/ci/fetch-zip.sh
 
       - name: Download every asset into the app
         id: prep
@@ -86,11 +92,34 @@ jobs:
           path: build/www
           retention-days: 3
 
+  # The zip is public while it sits on the upload branch, so it is deleted as soon as the importer has read it.
+  cleanup:
+    name: Remove uploaded zip
+    needs: prepare
+    if: always() && inputs.zip_ref != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/ci
+      - name: Delete the zip from the upload branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ZIP_PATH: ${{ inputs.zip_path }}
+          ZIP_REF: ${{ inputs.zip_ref }}
+        run: bash tools/ci/remove-upload.sh
+
   android:
     name: Android (APK)
     needs: prepare
     if: inputs.platforms == 'both' || inputs.platforms == 'android'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -155,10 +184,6 @@ jobs:
       - name: Sign APK
         working-directory: shells/android
         env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           SLUG: ${{ needs.prepare.outputs.slug }}
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
@@ -176,6 +201,7 @@ jobs:
     needs: prepare
     if: inputs.platforms == 'both' || inputs.platforms == 'windows'
     runs-on: windows-latest
+    timeout-minutes: 45
     defaults:
       run:
         shell: bash
@@ -223,6 +249,7 @@ jobs:
       (needs.android.result == 'success' || needs.android.result == 'skipped') &&
       (needs.windows.result == 'success' || needs.windows.result == 'skipped')
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
@@ -240,10 +267,14 @@ jobs:
           TITLE: ${{ needs.prepare.outputs.title }}
           VERSION: ${{ needs.prepare.outputs.version }}
           FAILED: ${{ needs.prepare.outputs.failed }}
+          FROM_WEBSITE: ${{ inputs.zip_ref != '' }}
+          RETENTION_DAYS: ${{ vars.RETENTION_DAYS || '14' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           ls -lh dist
           NOTES="Built from the exported game zip. Every image and sound is packed inside, so it runs offline."
           if [ "${FAILED:-0}" != "0" ]; then NOTES="$NOTES"$'\n\n'"Warning: ${FAILED} asset link(s) could not be downloaded and are missing. Details: $RUN_URL"; fi
+          # Releases made for website visitors expire (see cleanup.yml); the marker is how it recognises them.
+          if [ "$FROM_WEBSITE" = "true" ]; then NOTES="$NOTES"$'\n\n'"Made with the converter website. This release is deleted automatically after ${RETENTION_DAYS} days."$'\n\n'"<!-- draco-web-build -->"; fi
           gh release delete "$TAG" --repo "$REPO" --yes --cleanup-tag 2>/dev/null || true
           gh release create "$TAG" dist/* --repo "$REPO" --target "$GITHUB_SHA" --title "$TITLE $VERSION (build ${TAG#build-})" --notes "$NOTES"

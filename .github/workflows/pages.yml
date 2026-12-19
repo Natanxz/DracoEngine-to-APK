@@ -1,12 +1,18 @@
 name: Publish converter page
 
-# Publishes docs/ (the converter web page) with GitHub Pages.
-# One-time setup: Settings > Pages > Build and deployment > Source: GitHub Actions.
+# OPTIONAL. The normal way to run the converter is the website on Vercel or Railway (see README.md),
+# which serves this page and its API together.
+#
+# Use this workflow only if you also want the page on GitHub Pages while the build server runs elsewhere:
+#   1. Settings > Pages > Build and deployment > Source: GitHub Actions
+#   2. Settings > Secrets and variables > Actions > Variables > New repository variable
+#        CONVERTER_API_URL = https://your-converter.up.railway.app   (the address of your server)
+# Without that variable this workflow does nothing, so it can never publish a page that has no server.
 
 on:
   push:
     branches: [main]
-    paths: ["docs/**", ".github/workflows/pages.yml"]
+    paths: ["docs/**", "tools/ci/write-config.mjs", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -20,12 +26,21 @@ concurrency:
 
 jobs:
   deploy:
+    if: ${{ vars.CONVERTER_API_URL != '' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Point the page at the build server
+        env:
+          API_URL: ${{ vars.CONVERTER_API_URL }}
+        run: node tools/ci/write-config.mjs docs/config.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs

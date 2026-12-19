@@ -957,7 +957,7 @@ export async function openPlayer(root, game, opts) {
       if (fillEl) fillEl.style.width = "100%";
       if (subEl) subEl.textContent = "Ready";
     }
-    // Durasi minimal agar overlay benar-benar terlihat pengguna.
+    // Minimum duration so the overlay is actually visible to the player.
     var elapsed = Date.now() - loadStart;
     if (elapsed < 1000) await sleepMs(1000 - elapsed);
     if (session !== mySession) return;

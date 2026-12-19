@@ -1,0 +1,41 @@
+name: Clean up old builds
+
+# Every night:
+#   - deletes the releases the converter website made more than RETENTION_DAYS ago (default 14).
+#     Releases you built yourself, without the website, are never touched.
+#   - deletes the "uploads" branch while no build is running, so uploaded game zips never pile up.
+#     The website creates the branch again on the next upload.
+#
+# To change the number of days, add a repository variable named RETENTION_DAYS
+# (Settings > Secrets and variables > Actions > Variables) and give the website the same RETENTION_DAYS.
+
+on:
+  schedule:
+    - cron: "17 20 * * *"   # 03:17 in Jakarta, 20:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write   # delete releases, tags and the upload branch
+  actions: read     # see whether a build is still running
+
+concurrency:
+  group: cleanup
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/ci
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Delete expired releases and the upload branch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RETENTION_DAYS: ${{ vars.RETENTION_DAYS || '14' }}
+        run: node tools/ci/prune.mjs

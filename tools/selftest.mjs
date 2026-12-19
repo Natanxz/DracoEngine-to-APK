@@ -11,7 +11,7 @@ import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
 import assert from "node:assert/strict";
-import { prepareGame, readZip, androidAppId, semverOf } from "./prepare-game.mjs";
+import { prepareGame, readZip, androidAppId, semverOf, isPrivateAddress } from "./prepare-game.mjs";
 
 // ------------------------------------------------------------ tiny file makers
 
@@ -141,6 +141,8 @@ let passed = 0;
 const check = (name, fn) => { fn(); passed++; console.log("  ok  " + name); };
 const acheck = async (name, fn) => { await fn(); passed++; console.log("  ok  " + name); };
 
+export { makeZip, fixtureGame, makePng };
+
 export async function buildFixture(keepDir) {
   const srv = await startServer();
   const base = "http://127.0.0.1:" + srv.address().port;
@@ -161,6 +163,39 @@ async function main() {
     console.log("zip reader");
     const entries = readZip(await fs.readFile(zipPath));
     check("finds both JSON files", () => assert.deepEqual(entries.map((e) => e.name).sort(), ["Self_Test_Story_assets.json", "Self_Test_Story_scenes.json"]));
+    check("reports the unpacked size of each entry", () => assert.ok(entries.every((e) => e.size > 100)));
+    check("refuses an entry that unpacks larger than the limit (zip bomb guard)", () => {
+      const tiny = readZip(makeZip({ "bomb.json": " ".repeat(5000) }), { maxEntryBytes: 1000 });
+      assert.throws(() => tiny[0].read(), /larger than/);
+    });
+
+    console.log("private network guard");
+    check("private, loopback, link-local and metadata addresses are blocked", () => {
+      for (const ip of ["127.0.0.1", "10.1.2.3", "172.16.0.1", "172.31.255.255", "192.168.1.1", "169.254.169.254", "100.64.0.1", "0.0.0.0", "224.0.0.1",
+        "::1", "::", "fe80::1", "fd00::1", "fc00::abcd", "ff02::1", "::ffff:127.0.0.1", "::ffff:7f00:1", "::ffff:169.254.169.254", "64:ff9b::a9fe:a9fe", "2002:7f00:1::1", "2001:db8::1", "not-an-ip"]) {
+        assert.equal(isPrivateAddress(ip), true, ip + " should be blocked");
+      }
+    });
+    check("ordinary public addresses are allowed", () => {
+      for (const ip of ["8.8.8.8", "1.1.1.1", "93.184.216.34", "172.32.0.1", "192.169.0.1", "100.128.0.1", "2606:4700:4700::1111", "2001:4860:4860::8888", "::ffff:8.8.8.8"]) {
+        assert.equal(isPrivateAddress(ip), false, ip + " should be allowed");
+      }
+    });
+    const guarded = await prepareGame({ zip: zipPath, out: path.join(tmp, "guarded"), log: quiet, retries: 1 });
+    check("a game that links to localhost cannot import it (default settings)", () => {
+      assert.equal(guarded.ok, false);
+      assert.equal(guarded.counts.imported, 0);
+      assert.ok(guarded.failed.length > 0 && guarded.failed.every((x) => /blocked/.test(x.reason)), JSON.stringify(guarded.failed.slice(0, 2)));
+    });
+
+    console.log("size limits");
+    await assert.rejects(prepareGame({ zip: zipPath, out: path.join(tmp, "toomany"), log: quiet, maxUrls: 2, allowPrivateHosts: true }), /limit is 2/);
+    passed++; console.log("  ok  refuses a game that links to too many remote files");
+    const capped = await prepareGame({ zip: zipPath, out: path.join(tmp, "capped"), log: quiet, retries: 1, maxTotalMb: 0.00001, allowPrivateHosts: true });
+    check("stops importing once the total size limit is reached", () => {
+      assert.equal(capped.ok, false);
+      assert.ok(capped.failed.some((x) => /limit/.test(x.reason)));
+    });
 
     console.log("strict mode (a 404 asset must fail the build)");
     const missingZip = path.join(tmp, "Missing.zip");
@@ -169,10 +204,10 @@ async function main() {
       "m_assets.json": f.assetsJson.replace("/snd/theme", "/snd/does-not-exist"),
       "m_scenes.json": f.scenesJson,
     }));
-    const strict = await prepareGame({ zip: missingZip, out: path.join(tmp, "strict"), log: quiet, retries: 2 });
+    const strict = await prepareGame({ zip: missingZip, out: path.join(tmp, "strict"), log: quiet, retries: 2, allowPrivateHosts: true });
     check("reports ok=false", () => assert.equal(strict.ok, false));
     check("lists the dead URL", () => assert.ok(strict.failed.some((x) => x.url.endsWith("/snd/does-not-exist") && /404/.test(x.reason))));
-    const lenient = await prepareGame({ zip: missingZip, out: path.join(tmp, "lenient"), log: quiet, retries: 2, allowMissing: true });
+    const lenient = await prepareGame({ zip: missingZip, out: path.join(tmp, "lenient"), log: quiet, retries: 2, allowMissing: true, allowPrivateHosts: true });
     check("allowMissing lets the build continue", () => assert.equal(lenient.ok, true));
 
     console.log("icon that needs converting (too small for Windows)");
@@ -181,7 +216,7 @@ async function main() {
       "s_assets.json": f.assetsJson.replaceAll("/img/icon.png", "/img/small.png"),
       "s_scenes.json": f.scenesJson.replaceAll("/img/icon.png", "/img/small.png"),
     }));
-    const small = await prepareGame({ zip: smallZip, out: path.join(tmp, "small"), log: quiet, retries: 2 });
+    const small = await prepareGame({ zip: smallZip, out: path.join(tmp, "small"), log: quiet, retries: 2, allowPrivateHosts: true });
     check("falls back to the default icon but asks for conversion", () => {
       assert.equal(small.nativeIcon.source, "fallback");
       assert.match(small.nativeIcon.convertFrom, /^assets\/[0-9a-f]{20}\.png$/);
@@ -198,7 +233,7 @@ async function main() {
     });
 
     console.log("full import");
-    const r = await prepareGame({ zip: zipPath, out, log: quiet, retries: 3, force: !!keepDir });
+    const r = await prepareGame({ zip: zipPath, out, log: quiet, retries: 3, force: !!keepDir, allowPrivateHosts: true });
     check("no failures (flaky 503 retried, redirect followed)", () => assert.equal(r.counts.failed, 0, JSON.stringify(r.failed)));
     check("octet-stream audio sniffed as wav", () => assert.ok(r.files.some((x) => x.type === "wav")));
     check("identical bytes deduplicated", () => assert.ok(r.counts.files < r.counts.imported));

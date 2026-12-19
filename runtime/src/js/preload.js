@@ -174,9 +174,9 @@ export async function preloadGameAssets(game, onProgress) {
       var j = jobs[idx++];
       var ok = false;
       try {
-        // Gambar: fetch utuh sebagai blob -> object URL (nol reload
-        // setelahnya), lalu probe decode agar langsung siap dilukis.
-        // Gagal fetch = fallback ke probe biasa (hangatkan HTTP cache).
+        // Images: fetch the whole file as a blob -> object URL (zero reloads
+        // afterwards), then probe-decode so it is ready to paint right away.
+        // If the fetch fails, fall back to the plain probe (warms the HTTP cache).
         if (j.kind === "video") { try { await fetchFull(j.url, 15000); } catch (e) {} ok = await loadVideo(j.url, 8000); }
         else if (j.kind === "audio") { try { await fetchFull(j.url, 15000); } catch (e) {} ok = await loadAudio(j.url, 8000); }
         else {

@@ -23,12 +23,17 @@ jobs:
         run: node tools/selftest.mjs
       - name: Offline player smoke test (headless Chrome)
         run: node tools/smoke-test.mjs
-      - name: Converter page test (headless Chrome, fake GitHub API)
+      - name: Converter server test (fake GitHub API)
+        run: node tools/server-test.mjs
+      - name: Workflow scripts, Vercel functions and Docker layout
+        run: node tools/ci-test.mjs
+      - name: Converter page test (headless Chrome, real server, fake GitHub API)
         run: node tools/page-test.mjs
-      - name: Syntax check the shell scripts
+      - name: Syntax check the scripts
         run: |
-          for f in shells/electron/main.js shells/electron/preload.js shells/electron/configure.mjs shells/android/*.mjs tools/*.mjs; do node --check "$f"; done
+          for f in shells/electron/main.js shells/electron/preload.js shells/electron/configure.mjs shells/android/*.mjs tools/*.mjs tools/ci/*.mjs server/*.mjs server/lib/*.mjs api/*.js docs/config.js; do node --check "$f"; done
           bash -n shells/android/sign-apk.sh
+          for f in tools/ci/*.sh; do bash -n "$f"; done
 
   # Starts the real Electron shell (main.js + preload.js) on a virtual display, once from a
   # plain folder and once from an app.asar, which is how electron-builder ships the Windows EXE.

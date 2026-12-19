@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<title>DracoEngine ke APK dan EXE</title>
+<title>DracoEngine to APK and EXE</title>
+<meta name="description" content="Turn a DracoEngine game (.zip) into an Android APK or a Windows EXE that works offline. Free, no account needed.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23e5487f'/%3E%3Cpath d='M9 8h8a8 8 0 0 1 0 16H9z' fill='%23fbf7ff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -45,6 +46,7 @@
   .mark i::after { content: ""; width: 12px; height: 14px; background: var(--paper); border-radius: 2px 8px 8px 2px; }
   .link-btn { background: none; border: 0; padding: 6px 4px; color: var(--text-soft); cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
   .link-btn:hover { color: var(--text); }
+  .link-btn[hidden] { display: none; }
 
   h1 { margin: 28px 0 10px; font-size: clamp(32px, 6.4vw, 56px); line-height: 1.1; font-weight: 900; letter-spacing: -.01em; max-width: 14em; }
   .lead { margin: 0 0 28px; max-width: 38em; color: var(--text-soft); }
@@ -114,6 +116,7 @@
   .foot { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(28, 21, 48, .12); font-size: 14px; font-weight: 700; }
   .foot .link-btn, .foot a { color: var(--ink-soft); padding: 4px 0; }
   .foot .link-btn:hover, .foot a:hover { color: var(--ume-deep); }
+  .foot a[hidden] { display: none; }
 
   /* options */
   .opts { display: grid; gap: 22px; padding: 26px 0 8px; }
@@ -139,23 +142,6 @@
   .note { margin: 40px 0 56px; padding-top: 22px; border-top: 1px solid var(--line); color: var(--text-soft); font-size: 15px; max-width: 46em; }
   .note p { margin: 0 0 10px; }
 
-  /* settings dialog */
-  dialog { width: min(520px, calc(100vw - 24px)); padding: 0; border: 0; border-radius: 20px; background: var(--paper); color: var(--ink); box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
-  dialog::backdrop { background: rgba(14, 10, 32, .72); }
-  dialog form { display: grid; gap: 16px; padding: 24px; }
-  dialog h2 { margin: 0; font-size: 22px; font-weight: 900; }
-  dialog label.f { display: grid; gap: 4px; font-weight: 700; font-size: 15px; }
-  dialog label.f small { font-weight: 400; color: var(--ink-soft); }
-  dialog input[type=text], dialog input[type=password] { padding: 10px 12px; border-radius: 10px; border: 2px solid #d9d0ea; background: #fff; color: var(--ink); width: 100%; }
-  dialog input:focus-visible { outline: 3px solid var(--lantern); border-color: var(--ink); }
-  dialog details { font-size: 15px; color: var(--ink-soft); }
-  dialog summary { cursor: pointer; font-weight: 700; color: var(--ink); }
-  dialog ol { margin: 8px 0 0; padding-left: 20px; }
-  dialog code { background: #efe8fb; padding: 1px 5px; border-radius: 5px; font-size: .92em; }
-  .row { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
-  .btn { padding: 10px 20px; border-radius: 12px; border: 2px solid var(--ink); background: transparent; cursor: pointer; font-weight: 700; color: var(--ink); }
-  .btn.primary { background: var(--ume); border-color: var(--ume); color: #fff; }
-
   @media (max-width: 560px) {
     body { font-size: 16px; }
     .stage { min-height: 0; }
@@ -171,126 +157,85 @@
 <div class="wrap">
   <header class="bar">
     <a class="mark" href="./"><i aria-hidden="true"></i>DracoEngine</a>
-    <button class="link-btn" type="button" id="openSettings">Pengaturan GitHub</button>
   </header>
 
   <main>
-    <h1>Ubah game DracoEngine jadi aplikasi sungguhan</h1>
-    <p class="lead">Unggah file .zip dari tombol Download .zip di editor. Semua gambar dan suara dari link aset diunduh lalu dikemas ke dalam APK (Android) atau EXE (Windows), jadi game bisa dimainkan tanpa internet.</p>
+    <h1>Turn your DracoEngine game into a real app</h1>
+    <p class="lead">Upload the .zip from the Download .zip button in the editor. Every image and sound linked in your game is downloaded and packed into an APK (Android) or an EXE (Windows), so it plays without internet. No account, no keys.</p>
 
-    <section class="stage" aria-label="Pembuat aplikasi">
+    <section class="stage" aria-label="App builder">
       <div>
         <label class="drop" id="drop">
           <input type="file" id="file" accept=".zip,application/zip">
-          <strong>Seret file .zip ke sini</strong>
-          <span>atau klik untuk memilih file</span>
+          <strong>Drag your .zip file here</strong>
+          <span>or click to choose a file</span>
         </label>
         <div class="game" id="game" hidden>
           <h2 id="gTitle"></h2>
           <p id="gMeta"></p>
           <p id="gHosts"></p>
-          <button class="link-btn swap" type="button" id="swap">Pilih file lain</button>
+          <button class="link-btn swap" type="button" id="swap">Choose another file</button>
         </div>
       </div>
 
       <div class="say">
-        <span class="who">Pembuat</span>
+        <span class="who">Builder</span>
         <p class="txt" id="sayText" aria-hidden="true"></p>
         <p class="sr-only" id="sayLive" role="status" aria-live="polite"></p>
         <ul class="jobs" id="jobs" hidden></ul>
         <div class="choices" id="choices" hidden></div>
         <div class="foot">
-          <button class="link-btn" type="button" id="reset">Mulai ulang</button>
-          <button class="link-btn" type="button" id="openSettings2">Pengaturan</button>
-          <a id="historyLink" href="#" target="_blank" rel="noopener">Riwayat build</a>
+          <button class="link-btn" type="button" id="reset">Start over</button>
+          <a id="historyLink" href="#" target="_blank" rel="noopener" hidden>All builds</a>
         </div>
       </div>
     </section>
 
     <div class="opts">
       <fieldset>
-        <legend>Hasil</legend>
+        <legend>Build</legend>
         <div class="seg" id="segPlatform">
-          <label><input type="radio" name="platforms" value="both" checked><span>APK dan EXE</span></label>
-          <label><input type="radio" name="platforms" value="android"><span>APK Android</span></label>
-          <label><input type="radio" name="platforms" value="windows"><span>EXE Windows</span></label>
+          <label><input type="radio" name="platforms" value="both" checked><span>APK and EXE</span></label>
+          <label><input type="radio" name="platforms" value="android"><span>Android APK</span></label>
+          <label><input type="radio" name="platforms" value="windows"><span>Windows EXE</span></label>
         </div>
       </fieldset>
       <fieldset id="orientBox">
-        <legend>Layar di Android</legend>
+        <legend>Screen on Android</legend>
         <div class="seg">
-          <label><input type="radio" name="orientation" value="landscape" checked><span>Mendatar</span></label>
-          <label><input type="radio" name="orientation" value="portrait"><span>Tegak</span></label>
-          <label><input type="radio" name="orientation" value="auto"><span>Ikuti perangkat</span></label>
+          <label><input type="radio" name="orientation" value="landscape" checked><span>Landscape</span></label>
+          <label><input type="radio" name="orientation" value="portrait"><span>Portrait</span></label>
+          <label><input type="radio" name="orientation" value="auto"><span>Follow the device</span></label>
         </div>
       </fieldset>
       <label class="check">
         <input type="checkbox" id="allowMissing">
-        <span>Lanjutkan walau ada aset yang gagal diunduh<small>Tanpa ini, build berhenti dan memberi tahu link mana yang mati, supaya game tidak jadi tanpa gambar atau suara.</small></span>
+        <span>Keep going even if some assets can't be downloaded<small>Without this, the build stops and tells you which links are dead, so your game doesn't end up with missing pictures or sounds.</small></span>
       </label>
-      <button class="go" type="button" id="build" disabled>Buat aplikasi</button>
+      <button class="go" type="button" id="build" disabled>Build app</button>
     </div>
 
     <section class="note">
-      <p>File game dan token hanya dikirim ke GitHub (api.github.com). Build berjalan di GitHub Actions di repo kamu, biasanya 5 sampai 15 menit, dan hasilnya muncul sebagai Release di repo itu.</p>
-      <p>Aplikasi Windows belum ditandatangani, jadi Windows SmartScreen bisa menampilkan peringatan pada kali pertama dibuka.</p>
+      <p>Your game file is sent to this site's build server and then to a public GitHub repository, where the app is built (usually 5 to 15 minutes). Finished apps are published as public downloads and deleted after <span id="noteDays">14</span> days, so don't upload a game you need to keep private.</p>
+      <p>The Android app is signed with a one-time key made for each build. To install a newer build of the same game, uninstall the old one first (saved progress is lost).</p>
+      <p>The Windows app isn't code-signed, so Windows SmartScreen may show a warning the first time you open it.</p>
     </section>
   </main>
 </div>
 
-<dialog id="settings">
-  <form method="dialog" id="settingsForm">
-    <h2>Pengaturan GitHub</h2>
-    <label class="f">Repo
-      <input type="text" id="repo" placeholder="pemilik/nama-repo" autocomplete="off" spellcheck="false">
-    </label>
-    <label class="f">Branch
-      <input type="text" id="branch" placeholder="kosongkan untuk branch bawaan repo" autocomplete="off" spellcheck="false">
-    </label>
-    <label class="f">Token akses
-      <input type="password" id="token" placeholder="github_pat_..." autocomplete="off" spellcheck="false">
-      <small>Disimpan hanya di browser ini dan hanya dikirim ke api.github.com.</small>
-    </label>
-    <details>
-      <summary>Cara membuat token</summary>
-      <ol>
-        <li>Di GitHub buka Settings, Developer settings, Personal access tokens, Fine-grained tokens, lalu Generate new token.</li>
-        <li>Repository access: Only select repositories, pilih repo converter ini.</li>
-        <li>Permissions: <code>Contents</code> dan <code>Actions</code>, masing-masing Read and write.</li>
-        <li>Generate, salin token, tempel di kolom di atas.</li>
-      </ol>
-    </details>
-    <div class="row">
-      <button class="btn" type="button" id="cancelSettings">Batal</button>
-      <button class="btn primary" type="submit" value="save" id="saveSettings">Simpan</button>
-    </div>
-  </form>
-</dialog>
-
+<script src="config.js"></script>
 <script>
 (function () {
   "use strict";
 
   /* ------------------------------------------------------------ helpers */
   var $ = function (id) { return document.getElementById(id); };
-  var STORE_KEY = "draco.converter.v1";
-  var POLL_MS = window.__DRACO_POLL_MS || 6000;
+  var POLL_MS = window.__DRACO_POLL_MS || 5000;
   var INSTANT = !!window.__DRACO_INSTANT || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  var API = "https://api.github.com";
-
-  function lsGet() { try { return JSON.parse(localStorage.getItem(STORE_KEY) || "{}") || {}; } catch (e) { return {}; } }
-  function lsSet(v) { try { localStorage.setItem(STORE_KEY, JSON.stringify(v)); } catch (e) { /* private mode: settings last until reload */ } }
+  var API_BASE = String((window.DRACO_CONFIG && window.DRACO_CONFIG.apiBase) || "").replace(/\/+$/, "");
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 
-  function defaultRepo() {
-    var host = location.hostname, m = host.match(/^([^.]+)\.github\.io$/i);
-    var first = location.pathname.split("/").filter(Boolean)[0];
-    if (m && first && first.indexOf(".") < 0) return m[1] + "/" + first;
-    return "Natanxz/DracoEngine-to-APK";
-  }
-
-  var S = Object.assign({ repo: defaultRepo(), branch: "", token: "" }, lsGet());
-  var state = { file: null, bytes: null, info: null, busy: false, run: 0 };
+  var state = { file: null, bytes: null, info: null, busy: false, config: null };
 
   /* ------------------------------------------------------------ the dialogue box */
   var typer = null;
@@ -333,6 +278,10 @@
       box.appendChild(a);
     });
   }
+  function refreshBuildButton() {
+    var ok = !!state.bytes && !state.busy && !!state.config && !!state.config.ready && state.bytes.length <= state.config.maxZipBytes;
+    $("build").disabled = !ok;
+  }
 
   /* ------------------------------------------------------------ reading the .zip in the browser */
   async function inflateRaw(u8) {
@@ -344,10 +293,10 @@
     for (var i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 22 - 65535); i--) {
       if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
     }
-    if (eocd < 0) throw new Error("Ini bukan file .zip yang valid.");
+    if (eocd < 0) throw new Error("This isn't a valid .zip file.");
     var count = dv.getUint16(eocd + 10, true), off = dv.getUint32(eocd + 16, true), out = [], dec = new TextDecoder();
     for (var n = 0; n < count; n++) {
-      if (dv.getUint32(off, true) !== 0x02014b50) throw new Error("Isi .zip rusak.");
+      if (dv.getUint32(off, true) !== 0x02014b50) throw new Error("This .zip file looks damaged.");
       var method = dv.getUint16(off + 10, true), csize = dv.getUint32(off + 20, true);
       var nlen = dv.getUint16(off + 28, true), elen = dv.getUint16(off + 30, true), clen = dv.getUint16(off + 32, true), lho = dv.getUint32(off + 42, true);
       var name = dec.decode(u8.subarray(off + 46, off + 46 + nlen));
@@ -360,7 +309,7 @@
         var raw = u8.subarray(start, start + e.csize);
         if (e.method === 0) return raw;
         if (e.method === 8) return inflateRaw(raw);
-        throw new Error("Metode kompresi .zip tidak didukung.");
+        throw new Error("This .zip uses a compression method that isn't supported.");
       };
       return e;
     });
@@ -390,7 +339,7 @@
       if (obj && obj.assets && !assetsObj) assetsObj = obj;
       if (obj && obj.scenes && !scenesObj) scenesObj = obj;
     }
-    if (!assetsObj || !scenesObj) throw new Error("Zip ini tidak berisi _assets.json dan _scenes.json. Ekspor game dengan tombol Download .zip di editor.");
+    if (!assetsObj || !scenesObj) throw new Error("This zip doesn't contain _assets.json and _scenes.json. Export your game with the Download .zip button in the editor.");
     var meta = scenesObj.meta || assetsObj.meta || {};
     var sc = scenesObj.scenes || {}, dyn = Array.isArray(sc.dynamic) ? sc.dynamic : [], sta = Array.isArray(sc.static) ? sc.static : [];
     var dialogs = dyn.reduce(function (n, s) { return n + (Array.isArray(s.dialogs) ? s.dialogs.length : 0); }, 0);
@@ -401,9 +350,9 @@
     var title = String(meta.title || fileName.replace(/\.zip$/i, "").replace(/[_-]+/g, " ")).trim() || "Game";
     return { title: title, version: String(assetsObj.version || scenesObj.version || "0.0.1"), scenes: dyn.length + sta.length, dialogs: dialogs, urls: list.length, hosts: hosts };
   }
-  function slugify(s) {
-    s = String(s || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
-    return s || "game";
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+  function size(bytes) {
+    return bytes >= 1048576 ? (bytes / 1048576).toFixed(1).replace(/\.0$/, "") + " MB" : Math.max(1, Math.round(bytes / 1024)) + " KB";
   }
 
   /* ------------------------------------------------------------ choosing a file */
@@ -417,16 +366,23 @@
       $("drop").hidden = true;
       $("game").hidden = false;
       $("gTitle").textContent = info.title;
-      $("gMeta").textContent = "Versi " + info.version + ", " + info.scenes + " scene, " + info.dialogs + " dialog.";
+      $("gMeta").textContent = "Version " + info.version + ", " + plural(info.scenes, "scene", "scenes") + ", " + plural(info.dialogs, "dialog", "dialogs") + ".";
       var hostList = Object.keys(info.hosts).sort(function (a, b) { return info.hosts[b] - info.hosts[a]; })
         .map(function (h) { return h + " (" + info.hosts[h] + ")"; }).join(", ");
       $("gHosts").textContent = info.urls
-        ? info.urls + " link gambar dan suara akan diunduh ke dalam aplikasi dari " + hostList + "."
-        : "Tidak ada link aset di game ini, jadi hanya teks dan pengaturan yang dikemas.";
-      $("build").disabled = false;
-      say(info.urls
-        ? "Game “" + info.title + "” terbaca. Ada " + info.urls + " aset yang akan dikemas. Pilih hasilnya lalu tekan Buat aplikasi."
-        : "Game “" + info.title + "” terbaca, tapi tidak ada link aset di dalamnya. Tetap mau dibuat?");
+        ? plural(info.urls, "image or sound link", "image and sound links") + " will be downloaded into the app from " + hostList + "."
+        : "This game has no asset links, so only its text and settings are packed.";
+      refreshBuildButton();
+      var limit = state.config && state.config.maxZipBytes;
+      if (limit && state.bytes.length > limit) {
+        say("This file is " + size(state.bytes.length) + ", but the limit here is " + size(limit) + ". Game exports are normally much smaller, because the pictures and sounds are links.", { bad: true });
+      } else if (state.config && !state.config.ready) {
+        say(state.config.message || "The build service isn't available right now.", { bad: true });
+      } else {
+        say(info.urls
+          ? "Found “" + info.title + "”. " + plural(info.urls, "asset", "assets") + " will be packed in. Choose what to build, then press Build app."
+          : "Found “" + info.title + "”, but it has no asset links. Build it anyway?");
+      }
     } catch (e) {
       say(e.message || String(e), { bad: true });
     }
@@ -436,7 +392,7 @@
     $("file").value = "";
     $("drop").hidden = false;
     $("game").hidden = true;
-    $("build").disabled = true;
+    refreshBuildButton();
   }
 
   var drop = $("drop");
@@ -444,210 +400,144 @@
   ["dragenter", "dragover"].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add("is-over"); }); });
   ["dragleave", "drop"].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.remove("is-over"); }); });
   drop.addEventListener("drop", function (e) { useFile(e.dataTransfer.files[0]); });
-  $("swap").addEventListener("click", function () { if (!state.busy) { clearFile(); say("Seret file .zip game kamu ke kotak di atas."); } });
+  $("swap").addEventListener("click", function () { if (!state.busy) { clearFile(); say("Drag your game's .zip onto the box above."); } });
 
-  /* ------------------------------------------------------------ GitHub API */
+  /* ------------------------------------------------------------ the build server */
   async function api(method, path, body) {
-    var res = await fetch(API + path, {
-      method: method,
-      headers: Object.assign({
-        Authorization: "Bearer " + S.token,
-        Accept: "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28"
-      }, body ? { "Content-Type": "application/json" } : {}),
-      body: body ? JSON.stringify(body) : undefined
-    });
-    var text = await res.text(), data = null;
-    try { data = text ? JSON.parse(text) : null; } catch (e) { /* not JSON */ }
-    if (!res.ok) {
-      var err = new Error((data && data.message) || ("HTTP " + res.status));
-      err.status = res.status;
+    var res;
+    try {
+      res = await fetch(API_BASE + path, { method: method, headers: body ? { "Content-Type": "application/octet-stream" } : undefined, body: body || undefined });
+    } catch (e) {
+      var ne = new Error("Couldn't reach the build server. Check your connection and try again.");
+      ne.network = true;
+      throw ne;
+    }
+    var data = null;
+    try { data = await res.json(); } catch (e) { /* not JSON */ }
+    if (!res.ok || !data || data.ok === false) {
+      var err = new Error((data && data.message) || ("The build server answered with HTTP " + res.status + "."));
+      err.status = res.status; err.code = data && data.code;
       throw err;
     }
     return data;
   }
-  function toBase64(u8) {
-    var s = "", chunk = 0x8000;
-    for (var i = 0; i < u8.length; i += chunk) s += String.fromCharCode.apply(null, u8.subarray(i, i + chunk));
-    return btoa(s);
+
+  async function loadConfig() {
+    try {
+      state.config = await api("GET", "/api/config");
+    } catch (e) {
+      state.config = null;
+      var local = location.protocol === "file:" && !API_BASE;
+      say(e.network
+        ? (local ? "This page needs its build server. Open it from your website, or set apiBase in config.js." : e.message)
+        : "This copy of the converter isn't connected to a build server yet.", { bad: true });
+      return;
+    }
+    if (state.config.retentionDays) $("noteDays").textContent = String(state.config.retentionDays);
+    if (state.config.repo) { $("historyLink").href = "https://github.com/" + state.config.repo + "/releases"; $("historyLink").hidden = false; }
+    if (!state.config.ready) say(state.config.message || "The build service isn't available right now.", { bad: true });
+    refreshBuildButton();
   }
-  function repoUrl(path) { return "https://github.com/" + S.repo + (path || ""); }
-  function enc(p) { return p.split("/").map(encodeURIComponent).join("/"); }
 
   var JOB_TEXT = {
-    "Import assets": { label: "Mengunduh gambar dan suara", say: "Mengunduh semua gambar dan suara dari link aset ke dalam aplikasi…" },
-    "Android (APK)": { label: "Membangun APK", say: "Membangun APK Android. Tahap ini yang paling lama…" },
-    "Windows (EXE)": { label: "Membangun EXE", say: "Membangun EXE Windows…" },
-    "Publish release": { label: "Menerbitkan hasil", say: "Hampir selesai, menerbitkan hasil ke Release…" }
+    import: { label: "Downloading images and sounds", say: "Downloading every image and sound into the app…" },
+    android: { label: "Building the APK", say: "Building the Android APK. This is the longest step…" },
+    windows: { label: "Building the EXE", say: "Building the Windows EXE…" },
+    publish: { label: "Publishing the results", say: "Almost done, publishing the results…" }
   };
-
-  function friendly(e, stage) {
-    var s = e && e.status, m = (e && e.message) || String(e);
-    if (s === 401) return "Token ditolak GitHub. Buka Pengaturan GitHub dan tempel token yang masih berlaku.";
-    if (s === 403) return "Token tidak punya izin untuk " + stage + ". Pastikan Contents dan Actions diatur ke Read and write. (" + m + ")";
-    if (s === 404 && stage === "repo") return "Repo " + S.repo + " tidak ditemukan, atau token belum diberi akses ke repo itu.";
-    if (s === 404 && stage === "workflow") return "File .github/workflows/build.yml tidak ada di branch " + (S.branch || "bawaan") + ". Pastikan kode converter sudah di-push ke branch itu.";
-    if (s === 422) return "GitHub menolak permintaan ini: " + m;
-    return "Gagal pada tahap " + stage + ": " + m;
-  }
 
   /* ------------------------------------------------------------ the build */
   async function build() {
-    if (state.busy || !state.bytes) return;
-    if (!S.token || !/^[\w.-]+\/[\w.-]+$/.test(S.repo)) {
-      say("Isi dulu repo dan token GitHub di Pengaturan.", { bad: true });
-      openSettings();
-      return;
-    }
+    if ($("build").disabled || state.busy || !state.bytes) return;
     state.busy = true;
-    $("build").disabled = true;
-    setChoices([]);
-    var stage = "repo";
+    refreshBuildButton();
+    setChoices([]); setJobs([]);
     try {
-      say("Memeriksa akses ke " + S.repo + "…");
-      var repo = await api("GET", "/repos/" + S.repo);
-      if (!repo.permissions || !repo.permissions.push) throw Object.assign(new Error("token hanya bisa membaca"), { status: 403 });
-      var ref = S.branch || repo.default_branch;
-      if (!ref) throw new Error("Repo ini masih kosong. Push kode converter ke repo dulu.");
-
-      stage = "workflow";
-      await api("GET", "/repos/" + S.repo + "/actions/workflows/build.yml");
-
-      stage = "mengunggah zip";
-      var path = "games/" + slugify(state.info.title) + ".zip";
-      say("Mengunggah game ke " + path + "…");
-      var sha;
-      try { sha = (await api("GET", "/repos/" + S.repo + "/contents/" + enc(path) + "?ref=" + encodeURIComponent(ref))).sha; } catch (e) { if (e.status !== 404) throw e; }
-      await api("PUT", "/repos/" + S.repo + "/contents/" + enc(path), {
-        message: "Add game " + state.info.title + " " + state.info.version,
-        content: toBase64(state.bytes), branch: ref, sha: sha
-      });
-
-      stage = "memulai build";
-      var before = 0;
-      var prev = await api("GET", "/repos/" + S.repo + "/actions/workflows/build.yml/runs?event=workflow_dispatch&per_page=1");
-      if (prev.workflow_runs && prev.workflow_runs[0]) before = prev.workflow_runs[0].run_number;
-      say("Memulai build…");
-      await api("POST", "/repos/" + S.repo + "/actions/workflows/build.yml/dispatches", {
-        ref: ref,
-        inputs: {
-          zip_path: path,
-          platforms: document.querySelector("input[name=platforms]:checked").value,
-          orientation: document.querySelector("input[name=orientation]:checked").value,
-          allow_missing: $("allowMissing").checked ? "true" : "false"
-        }
-      });
-
-      stage = "menunggu build";
-      var run = null, t0 = Date.now();
-      while (!run && Date.now() - t0 < 120000) {
-        await sleep(POLL_MS);
-        var list = await api("GET", "/repos/" + S.repo + "/actions/workflows/build.yml/runs?event=workflow_dispatch&per_page=5");
-        run = (list.workflow_runs || []).filter(function (r) { return r.run_number > before; }).sort(function (a, b) { return a.run_number - b.run_number; })[0] || null;
-      }
-      if (!run) throw new Error("build tidak muncul di Actions dalam 2 menit. Cek tab Actions di repo.");
-      state.run = run.id;
-      $("historyLink").href = run.html_url;
-      $("historyLink").textContent = "Buka build ini";
-
-      var done = false, lastSay = "";
-      while (!done) {
-        run = await api("GET", "/repos/" + S.repo + "/actions/runs/" + run.id);
-        var jobsData = await api("GET", "/repos/" + S.repo + "/actions/runs/" + run.id + "/jobs?per_page=20");
-        var jobs = jobsData.jobs || [];
-        setJobs(jobs.map(function (j) {
-          var t = JOB_TEXT[j.name] || { label: j.name };
-          var st = j.status !== "completed" ? (j.status === "in_progress" ? "run" : "wait")
-            : (j.conclusion === "success" ? "ok" : (j.conclusion === "skipped" ? "ok" : "bad"));
-          return { s: st, label: t.label };
-        }));
-        var running = jobs.filter(function (j) { return j.status === "in_progress"; })[0];
-        var line = running && JOB_TEXT[running.name] ? JOB_TEXT[running.name].say : "Build sudah antre di GitHub, menunggu giliran…";
-        if (line !== lastSay) { say(line); lastSay = line; }
-        if (run.status === "completed") { done = true; break; }
-        await sleep(POLL_MS);
-      }
-
-      if (run.conclusion === "success") await showResult(run);
-      else await showFailure(run);
+      say("Uploading your game…");
+      var q = "platforms=" + encodeURIComponent(document.querySelector("input[name=platforms]:checked").value) +
+        "&orientation=" + encodeURIComponent(document.querySelector("input[name=orientation]:checked").value) +
+        "&allowMissing=" + ($("allowMissing").checked ? "1" : "0");
+      var started = await api("POST", "/api/build?" + q, state.bytes);
+      say("Build started. It usually takes 5 to 15 minutes, and you can keep this tab open.");
+      await follow(started);
     } catch (e) {
-      say(friendly(e, stage), { bad: true });
+      say(e.message || String(e), { bad: true });
     } finally {
       state.busy = false;
-      $("build").disabled = !state.bytes;
+      refreshBuildButton();
     }
   }
 
-  async function showResult(run) {
-    var tag = "build-" + run.run_number, items = [];
-    try {
-      var rel = null;
-      for (var i = 0; i < 5 && !rel; i++) {
-        try { rel = await api("GET", "/repos/" + S.repo + "/releases/tags/" + tag); } catch (e) { if (e.status !== 404) throw e; await sleep(POLL_MS / 2); }
+  async function follow(started) {
+    var runId = started.runId, t0 = Date.now(), tWait = Date.now(), failures = 0, lastSay = "";
+    for (;;) {
+      await sleep(POLL_MS);
+      var st;
+      try {
+        st = await api("GET", "/api/status?id=" + encodeURIComponent(started.id) + (runId ? "&run=" + runId : ""));
+        failures = 0;
+      } catch (e) {
+        if (e.status === 404 || e.status === 400) throw e;
+        if (++failures >= 6) throw new Error("Lost contact with the build server. Your build may still be running; check All builds below in a few minutes.");
+        continue;
       }
-      if (rel) {
-        (rel.assets || []).forEach(function (a) {
-          var kind = /\.apk$/i.test(a.name) ? "Unduh APK untuk Android" : /\.exe$/i.test(a.name) ? "Unduh EXE untuk Windows" : "Unduh " + a.name;
-          items.push({ label: kind, note: (a.size / 1048576).toFixed(1) + " MB", href: a.browser_download_url });
-        });
-        items.push({ label: "Buka halaman Release", href: rel.html_url, plain: true });
+      if (st.runId) {
+        runId = st.runId;
+        if (st.runUrl) { $("historyLink").href = st.runUrl; $("historyLink").textContent = "Open this build"; $("historyLink").hidden = false; }
       }
-    } catch (e) { /* fall through to the generic link */ }
-    if (!items.length) items.push({ label: "Buka halaman Release", href: repoUrl("/releases"), plain: true });
-    say("Selesai! Aplikasi sudah dibuat. Repo privat meminta kamu masuk ke GitHub di browser ini sebelum mengunduh.");
+      if (st.state === "succeeded") { showResult(st); return; }
+      if (st.state === "failed") { showFailure(st); return; }
+
+      if (st.state === "waiting") {
+        if (Date.now() - tWait > 180000) throw new Error("The build didn't show up on GitHub within 3 minutes. Please try again in a little while.");
+        if (lastSay !== "waiting") { say("Starting your build…"); lastSay = "waiting"; }
+        continue;
+      }
+      setJobs((st.jobs || []).map(function (j) { return { s: j.status, label: (JOB_TEXT[j.key] || { label: j.key }).label }; }));
+      var running = (st.jobs || []).filter(function (j) { return j.status === "run"; })[0];
+      var line = running && JOB_TEXT[running.key] ? JOB_TEXT[running.key].say : "Your build is queued and waiting for its turn…";
+      if (line !== lastSay) { say(line); lastSay = line; }
+      if (Date.now() - t0 > 90 * 60 * 1000) throw new Error("This is taking much longer than usual. You can follow it with “Open this build” below.");
+    }
+  }
+
+  function showResult(st) {
+    var items = (st.downloads || []).map(function (d) {
+      var kind = d.kind === "apk" ? "Download APK for Android" : d.kind === "exe" ? "Download EXE for Windows" : "Download " + d.name;
+      return { label: kind, note: size(d.size), href: d.url };
+    });
+    items.push({ label: "Open the release page", href: st.releaseUrl, plain: true });
+    setJobs((st.jobs || []).map(function (j) { return { s: "ok", label: (JOB_TEXT[j.key] || { label: j.key }).label }; }));
+    var days = state.config && state.config.retentionDays;
+    say("Done! Your app is ready." + (days ? " The files stay available for " + days + " days, so download them now." : ""));
     setChoices(items);
   }
 
-  async function showFailure(run) {
+  function showFailure(st) {
     var where = "";
-    try {
-      var jobs = (await api("GET", "/repos/" + S.repo + "/actions/runs/" + run.id + "/jobs?per_page=20")).jobs || [];
-      var bad = jobs.filter(function (j) { return j.conclusion === "failure"; })[0];
-      if (bad) {
-        var step = (bad.steps || []).filter(function (s) { return s.conclusion === "failure"; })[0];
-        where = " Gagal di tahap “" + (JOB_TEXT[bad.name] ? JOB_TEXT[bad.name].label : bad.name) + "”" + (step ? ", langkah " + step.name : "") + ".";
-        if (bad.name === "Import assets" && step && /Download|Check/i.test(step.name)) {
-          where += " Biasanya ini berarti ada link aset yang tidak bisa diunduh. Daftarnya ada di ringkasan build; perbaiki linknya di editor, atau centang Lanjutkan walau ada aset yang gagal.";
-        }
-      }
-    } catch (e) { /* keep generic message */ }
-    say("Build tidak berhasil (" + run.conclusion + ")." + where, { bad: true });
-    setChoices([{ label: "Buka log build di GitHub", href: run.html_url, plain: true }]);
+    if (st.failure) {
+      var job = st.failure.job && JOB_TEXT[st.failure.job] ? JOB_TEXT[st.failure.job].label : "an unknown stage";
+      where = " It stopped at “" + job + "”" + (st.failure.step ? ", step “" + st.failure.step + "”" : "") + ".";
+      if (st.failure.assets) where += " This usually means an asset link can't be downloaded. The list is in the build summary: fix those links in the editor, or tick “Keep going even if some assets can't be downloaded” and build again.";
+    }
+    say("The build didn't finish (" + (st.conclusion || "failure") + ")." + where, { bad: true });
+    setJobs((st.jobs || []).map(function (j) { return { s: j.status, label: (JOB_TEXT[j.key] || { label: j.key }).label }; }));
+    setChoices([{ label: "Open the build log on GitHub", href: st.runUrl, plain: true }]);
   }
 
   $("build").addEventListener("click", build);
   $("reset").addEventListener("click", function () {
     if (state.busy) return;
     clearFile(); setJobs([]); setChoices([]);
-    say("Seret file .zip game kamu ke kotak di atas, lalu tekan Buat aplikasi.");
+    say("Drag your game's .zip onto the box above, then press Build app.");
   });
   $("segPlatform").addEventListener("change", function () {
     $("orientBox").hidden = document.querySelector("input[name=platforms]:checked").value === "windows";
   });
 
-  /* ------------------------------------------------------------ settings */
-  var dlg = $("settings");
-  function openSettings() {
-    $("repo").value = S.repo; $("branch").value = S.branch; $("token").value = S.token;
-    if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
-  }
-  $("openSettings").addEventListener("click", openSettings);
-  $("openSettings2").addEventListener("click", openSettings);
-  $("cancelSettings").addEventListener("click", function () { dlg.close(); });
-  $("settingsForm").addEventListener("submit", function () {
-    S.repo = $("repo").value.trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/\/+$/, "");
-    S.branch = $("branch").value.trim();
-    S.token = $("token").value.trim();
-    lsSet(S);
-    $("historyLink").href = repoUrl("/releases");
-    say(S.token ? "Pengaturan tersimpan di browser ini." : "Token masih kosong, build belum bisa dimulai.");
-  });
-
   /* ------------------------------------------------------------ start */
-  $("historyLink").href = repoUrl("/releases");
-  say(S.token
-    ? "Halo! Seret file .zip game kamu ke kotak di atas, lalu tekan Buat aplikasi."
-    : "Halo! Sebelum mulai, isi repo dan token GitHub lewat Pengaturan. Setelah itu seret file .zip game kamu ke kotak di atas.");
+  say("Hi! Drag your game's .zip onto the box above, then press Build app.");
+  loadConfig();
 })();
 </script>
 </body>

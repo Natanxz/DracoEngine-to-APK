@@ -20,7 +20,7 @@ async function main() {
 
   // 1. build the bundle from the fixture zip, then stop the asset server
   const fx = await buildFixture(null);
-  const report = await prepareGame({ zip: fx.zipPath, out: fx.out, log: () => {}, retries: 3 });
+  const report = await prepareGame({ zip: fx.zipPath, out: fx.out, log: () => {}, retries: 3, allowPrivateHosts: true });
   assert.equal(report.counts.failed, 0, "fixture import must succeed");
   fx.srv.close();
   console.log(`bundle built: ${report.counts.files} asset files, remote asset server is now OFF`);

@@ -1,0 +1,9 @@
+.git
+.github
+games
+build
+node_modules
+shells
+runtime
+**/*.md
+**/node_modules

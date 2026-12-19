@@ -23,6 +23,12 @@
 //   --timeout <sec>     per-attempt timeout (default 60)
 //   --retries <n>       attempts per URL for transient errors (default 3)
 //   --max-mb <n>        refuse single files larger than this (default 300)
+//   --max-total-mb <n>  stop importing once the bundle holds this much (default 1536)
+//   --max-urls <n>      refuse games that link to more remote files than this (default 5000)
+//   --allow-private-hosts
+//                       also download from localhost / private network addresses.
+//                       Off by default: public builds must never reach the build machine's
+//                       own network. Only the local test suites switch it on.
 //   --runtime <dir>     player runtime to copy (default <repo>/runtime)
 //   --force             delete --out first if it already exists
 
@@ -30,6 +36,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import zlib from "node:zlib";
 import crypto from "node:crypto";
+import dns from "node:dns/promises";
+import net from "node:net";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -41,7 +49,8 @@ const TEXT_KEYS = new Set(["text", "desc", "description", "name", "title", "spea
 
 // ---------------------------------------------------------------- zip reading
 
-export function readZip(buf) {
+// maxEntryBytes caps how large one entry may be once unpacked (guards against zip bombs).
+export function readZip(buf, { maxEntryBytes = 200 * 1024 * 1024 } = {}) {
   let eocd = -1;
   const floor = Math.max(0, buf.length - 22 - 65535);
   for (let i = buf.length - 22; i >= floor; i--) {
@@ -55,6 +64,7 @@ export function readZip(buf) {
     if (off + 46 > buf.length || buf.readUInt32LE(off) !== 0x02014b50) throw new Error("Corrupt zip directory");
     const method = buf.readUInt16LE(off + 10);
     const csize = buf.readUInt32LE(off + 20);
+    const size = buf.readUInt32LE(off + 24);
     const nlen = buf.readUInt16LE(off + 28);
     const elen = buf.readUInt16LE(off + 30);
     const clen = buf.readUInt16LE(off + 32);
@@ -64,12 +74,18 @@ export function readZip(buf) {
     out.push({
       name,
       dir: name.endsWith("/"),
+      size, // unpacked size as declared by the zip
       read() {
+        const tooBig = () => new Error(`Zip entry ${name} is larger than ${Math.round(maxEntryBytes / 1048576)} MB once unpacked`);
+        if (size > maxEntryBytes) throw tooBig();
         if (buf.readUInt32LE(lho) !== 0x04034b50) throw new Error("Corrupt zip entry: " + name);
         const start = lho + 30 + buf.readUInt16LE(lho + 26) + buf.readUInt16LE(lho + 28);
         const raw = buf.subarray(start, start + csize);
         if (method === 0) return Buffer.from(raw);
-        if (method === 8) return zlib.inflateRawSync(raw, { maxOutputLength: 200 * 1024 * 1024 });
+        if (method === 8) {
+          try { return zlib.inflateRawSync(raw, { maxOutputLength: maxEntryBytes }); }
+          catch (e) { throw e && e.code === "ERR_BUFFER_TOO_LARGE" ? tooBig() : e; }
+        }
         throw new Error("Unsupported zip compression method " + method + " in " + name);
       },
     });
@@ -221,11 +237,91 @@ function classify(buf, contentType, url) {
 
 class PermanentError extends Error {}
 
-async function fetchOnce(url, timeoutMs, maxBytes) {
+// Public builds import links chosen by strangers. A link must never be able to reach the
+// build machine's own network (localhost, cloud metadata at 169.254.169.254, private ranges).
+const V4_BLOCKED = [
+  ["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8], ["169.254.0.0", 16], ["172.16.0.0", 12],
+  ["192.0.0.0", 24], ["192.0.2.0", 24], ["192.168.0.0", 16], ["198.18.0.0", 15], ["198.51.100.0", 24],
+  ["203.0.113.0", 24], ["224.0.0.0", 4], ["240.0.0.0", 4],
+];
+
+function v4ToInt(ip) {
+  const p = ip.split(".").map(Number);
+  return (((p[0] << 24) | (p[1] << 16) | (p[2] << 8) | p[3]) >>> 0);
+}
+
+function v4Blocked(n) {
+  return V4_BLOCKED.some(([base, bits]) => {
+    const mask = (~0 << (32 - bits)) >>> 0;
+    return ((n & mask) >>> 0) === ((v4ToInt(base) & mask) >>> 0);
+  });
+}
+
+function v6Groups(ip) {
+  let s = ip.toLowerCase();
+  const zone = s.indexOf("%");
+  if (zone >= 0) s = s.slice(0, zone);
+  const tail4 = s.match(/^(.*:)(\d+\.\d+\.\d+\.\d+)$/); // e.g. ::ffff:1.2.3.4
+  if (tail4) {
+    const v = v4ToInt(tail4[2]);
+    s = tail4[1] + ((v >>> 16) & 0xffff).toString(16) + ":" + (v & 0xffff).toString(16);
+  }
+  const [head, rest] = s.split("::");
+  const h = head ? head.split(":") : [];
+  const groups = rest === undefined ? h : [...h, ...Array(8 - h.length - (rest ? rest.split(":").length : 0)).fill("0"), ...(rest ? rest.split(":") : [])];
+  return groups.map((g) => parseInt(g || "0", 16));
+}
+
+// true for anything that is not an ordinary public internet address (or is not an IP at all)
+export function isPrivateAddress(ip) {
+  if (net.isIPv4(ip)) return v4Blocked(v4ToInt(ip));
+  if (!net.isIPv6(ip)) return true;
+  const g = v6Groups(ip);
+  const embedded = (hi, lo) => v4Blocked((((g[hi] << 16) | g[lo]) >>> 0));
+  if (g.slice(0, 5).every((x) => x === 0) && (g[5] === 0xffff || g[5] === 0)) return embedded(6, 7); // ::ffff:a.b.c.d, ::a.b.c.d, ::, ::1
+  if (g[0] === 0x64 && g[1] === 0xff9b && g.slice(2, 6).every((x) => x === 0)) return embedded(6, 7); // NAT64
+  if (g[0] === 0x2002) return embedded(1, 2); // 6to4
+  if (g[0] === 0x2001 && (g[1] === 0 || g[1] === 0xdb8)) return true; // Teredo, documentation
+  if ((g[0] & 0xfe00) === 0xfc00) return true; // unique local
+  if ((g[0] & 0xffc0) === 0xfe80) return true; // link local
+  if ((g[0] & 0xff00) === 0xff00) return true; // multicast
+  return false;
+}
+
+async function assertPublicHost(hostname) {
+  const host = hostname.replace(/^\[|\]$/g, "");
+  let addrs;
+  if (net.isIP(host)) addrs = [host];
+  else {
+    // If this machine cannot resolve the name itself (no DNS, or all traffic goes through a proxy that
+    // resolves it), there is nothing to check here: fetch uses the same resolver and fails on its own.
+    try { addrs = (await dns.lookup(host, { all: true, verbatim: true })).map((a) => a.address); }
+    catch { return; }
+  }
+  if (!addrs.length || addrs.some(isPrivateAddress)) throw new PermanentError("blocked: " + host + " is not a public internet address");
+}
+
+const MAX_REDIRECTS = 8;
+
+async function fetchOnce(url, timeoutMs, maxBytes, allowPrivate) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const res = await fetch(url, { signal: ctrl.signal, redirect: "follow", headers: { "user-agent": UA, accept: "*/*" } });
+    // Redirects are followed by hand so that every hop is checked, not just the first link.
+    let res = null;
+    let current = url;
+    for (let hop = 0; ; hop++) {
+      if (hop > MAX_REDIRECTS) throw new PermanentError("too many redirects");
+      let u;
+      try { u = new URL(current); } catch { throw new PermanentError("not a valid link"); }
+      if (u.protocol !== "http:" && u.protocol !== "https:") throw new PermanentError("blocked: only http and https links are imported");
+      if (!allowPrivate) await assertPublicHost(u.hostname);
+      res = await fetch(u, { signal: ctrl.signal, redirect: "manual", headers: { "user-agent": UA, accept: "*/*" } });
+      const next = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
+      if (!next) break;
+      current = new URL(next, u).href;
+      await res.body?.cancel().catch(() => {});
+    }
     if (!res.ok) {
       const msg = "HTTP " + res.status;
       if (res.status === 408 || res.status === 425 || res.status === 429 || res.status >= 500) throw new Error(msg);
@@ -245,11 +341,11 @@ async function fetchOnce(url, timeoutMs, maxBytes) {
   }
 }
 
-async function download(url, { timeoutMs, retries, maxBytes }) {
+async function download(url, { timeoutMs, retries, maxBytes, allowPrivate }) {
   let last = null;
   for (let attempt = 1; attempt <= retries; attempt++) {
     try {
-      return await fetchOnce(url, timeoutMs, maxBytes);
+      return await fetchOnce(url, timeoutMs, maxBytes, allowPrivate);
     } catch (e) {
       last = e;
       if (e instanceof PermanentError) break;
@@ -315,8 +411,8 @@ async function dirIsEmpty(dir) {
 
 export async function prepareGame(opts) {
   const o = {
-    concurrency: 6, timeoutSec: 60, retries: 3, maxMb: 300, allowMissing: false, force: false,
-    runtime: path.join(REPO, "runtime"), log: (m) => console.log(m), ...opts,
+    concurrency: 6, timeoutSec: 60, retries: 3, maxMb: 300, maxTotalMb: 1536, maxUrls: 5000, allowMissing: false, force: false,
+    allowPrivateHosts: false, runtime: path.join(REPO, "runtime"), log: (m) => console.log(m), ...opts,
   };
   if (!o.zip || !o.out) throw new Error("prepareGame needs { zip, out }");
   const log = o.log;
@@ -339,6 +435,7 @@ export async function prepareGame(opts) {
   // Download every remote asset.
   const urls = collectUrls(game);
   log(`Found ${urls.length} remote URL(s) to import`);
+  if (urls.length > o.maxUrls) throw new Error(`The game links to ${urls.length} remote files; the limit is ${o.maxUrls}.`);
   const map = new Map();          // remote url -> local relative path
   const byHash = new Map();       // content hash -> local relative path
   const files = [];               // report rows
@@ -348,12 +445,16 @@ export async function prepareGame(opts) {
   let done = 0;
   await pool(urls, o.concurrency, async (url) => {
     try {
-      const { buf, type } = await download(url, { timeoutMs: o.timeoutSec * 1000, retries: o.retries, maxBytes: o.maxMb * 1048576 });
+      const { buf, type } = await download(url, { timeoutMs: o.timeoutSec * 1000, retries: o.retries, maxBytes: o.maxMb * 1048576, allowPrivate: o.allowPrivateHosts });
       const ext = classify(buf, type, url);
       if (!ext) { skipped.push({ url, reason: "not an image/audio/video file (" + (type || "unknown type") + ")" }); return; }
       const hash = crypto.createHash("sha256").update(buf).digest("hex").slice(0, 20);
       let rel = byHash.get(hash);
       if (!rel) {
+        if (bytes + buf.length > o.maxTotalMb * 1048576) {
+          failed.push({ url, reason: "the app would be larger than the " + o.maxTotalMb + " MB limit" });
+          return;
+        }
         rel = "assets/" + hash + "." + ext;
         byHash.set(hash, rel);
         await fs.writeFile(path.join(o.out, rel), buf);
@@ -437,6 +538,9 @@ function parseArgs(argv) {
     else if (t === "--timeout") a.timeoutSec = Number(argv[++i]);
     else if (t === "--retries") a.retries = Number(argv[++i]);
     else if (t === "--max-mb") a.maxMb = Number(argv[++i]);
+    else if (t === "--max-total-mb") a.maxTotalMb = Number(argv[++i]);
+    else if (t === "--max-urls") a.maxUrls = Number(argv[++i]);
+    else if (t === "--allow-private-hosts") a.allowPrivateHosts = true;
     else if (t === "-h" || t === "--help") a.help = true;
     else a._.push(t);
   }
@@ -447,7 +551,7 @@ const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve
 if (isMain) {
   const args = parseArgs(process.argv.slice(2));
   if (args.help || !args._[0] || !args.out) {
-    console.log("Usage: node tools/prepare-game.mjs <game.zip> --out <dir> [--allow-missing] [--concurrency n] [--timeout sec] [--retries n] [--max-mb n] [--runtime dir] [--force]");
+    console.log("Usage: node tools/prepare-game.mjs <game.zip> --out <dir> [--allow-missing] [--concurrency n] [--timeout sec] [--retries n] [--max-mb n] [--max-total-mb n] [--max-urls n] [--allow-private-hosts] [--runtime dir] [--force]");
     process.exit(args.help ? 0 : 1);
   }
   const clean = Object.fromEntries(Object.entries({ ...args, zip: args._[0] }).filter(([k, v]) => k !== "_" && v !== undefined));
